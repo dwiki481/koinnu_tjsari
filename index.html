@@ -162,6 +162,12 @@
           </svg>
           <span>Kas Ranting</span>
         </button>
+        <button type="button" data-nav="santunan" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-left transition">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+          </svg>
+          <span>Santunan</span>
+        </button>
         <div class="pt-3 mt-3 border-t border-emerald-800/70">
           <button type="button" data-nav="pengaturan" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-left transition">
             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -482,6 +488,101 @@
           </div>
         </section>
 
+        <section id="view-santunan" class="view-section hidden space-y-6">
+          <div class="no-print bg-white rounded-2xl border border-emerald-100 p-5 sm:p-6 shadow-xs">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Program Sosial</span>
+            <h2 class="text-lg font-bold text-emerald-950 mb-1">Catat Penyaluran Santunan</h2>
+            <p class="text-xs text-slate-500 mb-4">Catat penerima, kategori santunan, asal dana (opsional), dan nominal penyaluran per desa.</p>
+            <form id="santunanForm" class="grid grid-cols-1 md:grid-cols-12 gap-3">
+              <div class="md:col-span-3">
+                <label for="santunanDesa" class="block text-xs font-semibold text-slate-700 mb-1">Desa</label>
+                <select id="santunanDesa" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"></select>
+              </div>
+              <div class="md:col-span-2">
+                <label for="santunanDate" class="block text-xs font-semibold text-slate-700 mb-1">Tanggal</label>
+                <input id="santunanDate" type="date" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+              </div>
+              <div class="md:col-span-3">
+                <label for="santunanRecipient" class="block text-xs font-semibold text-slate-700 mb-1">Nama Penerima / Kelompok</label>
+                <input id="santunanRecipient" type="text" maxlength="100" required placeholder="Contoh: Ibu Siti / Yatim RW 02" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+              </div>
+              <div class="md:col-span-2">
+                <label for="santunanCategory" class="block text-xs font-semibold text-slate-700 mb-1">Kategori</label>
+                <select id="santunanCategory" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white">
+                  <option value="Ibu Melahirkan">Ibu Melahirkan</option>
+                  <option value="Sakit dirawat">Sakit dirawat</option>
+                  <option value="Meninggal dunia">Meninggal dunia</option>
+                </select>
+              </div>
+              <div class="md:col-span-2">
+                <label for="santunanAmountSelect" class="block text-xs font-semibold text-slate-700 mb-1">Nominal (Rp)</label>
+                <select id="santunanAmountSelect" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white">
+                  <option value="250000">Rp. 250.000</option>
+                  <option value="manual">Input manual</option>
+                </select>
+                <input id="santunanAmount" type="number" min="1" step="1" placeholder="Masukkan nominal manual" class="hidden mt-2 w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+              </div>
+              <div class="md:col-span-3">
+                <label for="santunanSource" class="block text-xs font-semibold text-slate-700 mb-1">Sumber Dana</label>
+                <select id="santunanSource" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white">
+                  <option value="Kas Ranting">Kas Ranting</option>
+                  <option value="Kas Lembaga">Kas Lembaga</option>
+                  <option value="Donatur Khusus">Donatur Khusus</option>
+                </select>
+              </div>
+              <div class="md:col-span-6">
+                <label for="santunanNote" class="block text-xs font-semibold text-slate-700 mb-1">Keterangan / Alamat</label>
+                <input id="santunanNote" type="text" maxlength="160" placeholder="Contoh: Bantuan paket sembako & uang tunai" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+              </div>
+              <div class="md:col-span-3 flex items-end">
+                <button type="submit" class="w-full px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold transition">Simpan Santunan</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-emerald-100 p-5 sm:p-6 shadow-xs">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-4">
+              <div>
+                <h3 class="text-base font-bold text-emerald-950">Daftar Penyaluran Santunan</h3>
+                <p id="santunanSummaryText" class="text-xs text-slate-500">Total Penerima: 0 • Total Santunan: Rp 0</p>
+              </div>
+              <div class="no-print flex flex-wrap items-center gap-2">
+                <select id="santunanFilterScope" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white">
+                  <option value="month">Bulan Aktif</option>
+                  <option value="all">Semua Periode</option>
+                </select>
+                <select id="santunanFilterCategory" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white">
+                  <option value="all">Semua Kategori</option>
+                  <option value="Ibu Melahirkan">Ibu Melahirkan</option>
+                  <option value="Sakit dirawat">Sakit dirawat</option>
+                  <option value="Meninggal dunia">Meninggal dunia</option>
+                </select>
+                <select id="santunanFilterDesa" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white"></select>
+                <input id="santunanSearch" type="search" placeholder="Cari penerima..." class="px-3 py-2 rounded-xl border border-slate-200 text-xs w-40" />
+                <button type="button" data-print="santunan" class="print-btn px-3.5 py-2 rounded-xl bg-emerald-900 hover:bg-emerald-950 text-white text-xs font-semibold transition">Cetak Tabel</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead>
+                  <tr class="border-b border-slate-200 text-xs uppercase text-slate-500 bg-slate-50">
+                    <th class="py-2.5 px-3">Tanggal</th>
+                    <th class="py-2.5 px-3">Desa</th>
+                    <th class="py-2.5 px-3">Penerima</th>
+                    <th class="py-2.5 px-3">Kategori</th>
+                    <th class="py-2.5 px-3">Sumber</th>
+                    <th class="py-2.5 px-3">Keterangan</th>
+                    <th class="py-2.5 px-3 text-right">Nominal</th>
+                    <th class="no-print py-2.5 px-3 text-center">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="santunanTableBody" class="divide-y divide-slate-100"></tbody>
+                <tfoot id="santunanTableFoot" class="bg-emerald-50/70 font-bold text-emerald-950 border-t border-emerald-200"></tfoot>
+              </table>
+            </div>
+          </div>
+        </section>
+
         <section id="view-pengaturan" class="view-section hidden space-y-6">
           <div class="no-print bg-white rounded-2xl border border-emerald-100 p-5 sm:p-6 shadow-xs">
             <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Identitas Pengurus</span>
@@ -618,7 +719,7 @@
       }
       function getDefaultState() {
         const now = new Date();
-        return { activeNav: 'koin', period: { month: now.getMonth(), year: now.getFullYear() }, split: { lembagaPct: 30, rantingPct: 70 }, signatories: { ketua: '', bendahara: '' }, desa: SAMPLE_DESA.map((name, idx) => ({ id: 'desa_' + (idx + 1), name })), koinTransactions: [], lembagaTransactions: [], rantingTransactions: [] };
+        return { activeNav: 'koin', period: { month: now.getMonth(), year: now.getFullYear() }, split: { lembagaPct: 30, rantingPct: 70 }, signatories: { ketua: '', bendahara: '' }, desa: SAMPLE_DESA.map((name, idx) => ({ id: 'desa_' + (idx + 1), name })), koinTransactions: [], lembagaTransactions: [], rantingTransactions: [], santunanTransactions: [] };
       }
       function normalizeKoinTx(tx, split) {
         const amount = Math.max(0, Math.round(Number(tx.amount) || 0));
@@ -630,6 +731,20 @@
       }
       function normalizeFundTx(tx, kind) {
         return { id: tx.id || uid(), desaId: tx.desaId || '', type: tx.type === 'in' ? 'in' : 'out', date: tx.date || new Date().toISOString().slice(0, 10), amount: Math.max(0, Math.round(Number(tx.amount) || 0)), note: typeof tx.note === 'string' ? tx.note : '', autoFromKoin: Boolean(tx.autoFromKoin), sourceKoinId: tx.sourceKoinId || '', kind };
+      }
+      function normalizeSantunanTx(tx) {
+        const validCats = ['Ibu Melahirkan', 'Sakit dirawat', 'Meninggal dunia'];
+        const rawCat = typeof tx.category === 'string' ? tx.category.trim() : '';
+        return {
+          id: tx.id || uid(),
+          desaId: tx.desaId || '',
+          date: tx.date || new Date().toISOString().slice(0, 10),
+          recipient: typeof tx.recipient === 'string' ? tx.recipient.trim() : '',
+          category: validCats.includes(rawCat) ? rawCat : 'Sakit dirawat',
+          source: typeof tx.source === 'string' && tx.source.trim() ? tx.source.trim() : 'Kas Ranting',
+          amount: Math.max(0, Math.round(Number(tx.amount) || 0)),
+          note: typeof tx.note === 'string' ? tx.note : ''
+        };
       }
       function loadState() {
         const def = getDefaultState();
@@ -643,7 +758,17 @@
             ketua: typeof parsed.signatories?.ketua === 'string' ? parsed.signatories.ketua.trim() : '',
             bendahara: typeof parsed.signatories?.bendahara === 'string' ? parsed.signatories.bendahara.trim() : ''
           };
-          return { activeNav: ['koin','rekap','lembaga','ranting','pengaturan'].includes(parsed.activeNav) ? parsed.activeNav : 'koin', period: { month: Number.isInteger(parsed.period?.month) ? parsed.period.month : def.period.month, year: Number.isInteger(parsed.period?.year) ? parsed.period.year : def.period.year }, split, signatories, desa, koinTransactions: (Array.isArray(parsed.koinTransactions) ? parsed.koinTransactions : []).map((t) => normalizeKoinTx(t, split)), lembagaTransactions: (Array.isArray(parsed.lembagaTransactions) ? parsed.lembagaTransactions : []).map((t) => normalizeFundTx(t, 'lembaga')), rantingTransactions: (Array.isArray(parsed.rantingTransactions) ? parsed.rantingTransactions : []).map((t) => normalizeFundTx(t, 'ranting')) };
+          return {
+            activeNav: ['koin','rekap','lembaga','ranting','santunan','pengaturan'].includes(parsed.activeNav) ? parsed.activeNav : 'koin',
+            period: { month: Number.isInteger(parsed.period?.month) ? parsed.period.month : def.period.month, year: Number.isInteger(parsed.period?.year) ? parsed.period.year : def.period.year },
+            split,
+            signatories,
+            desa,
+            koinTransactions: (Array.isArray(parsed.koinTransactions) ? parsed.koinTransactions : []).map((t) => normalizeKoinTx(t, split)),
+            lembagaTransactions: (Array.isArray(parsed.lembagaTransactions) ? parsed.lembagaTransactions : []).map((t) => normalizeFundTx(t, 'lembaga')),
+            rantingTransactions: (Array.isArray(parsed.rantingTransactions) ? parsed.rantingTransactions : []).map((t) => normalizeFundTx(t, 'ranting')),
+            santunanTransactions: (Array.isArray(parsed.santunanTransactions) ? parsed.santunanTransactions : []).map((t) => normalizeSantunanTx(t))
+          };
         } catch (err) { return def; }
       }
       let state = loadState();
@@ -672,7 +797,7 @@
         badge.textContent = text;
       }
       function buildCloudPayload() {
-        return { period: state.period, split: state.split, signatories: state.signatories, desa: state.desa, koinTransactions: state.koinTransactions, lembagaTransactions: state.lembagaTransactions, rantingTransactions: state.rantingTransactions, updatedAt: new Date().toISOString() };
+        return { period: state.period, split: state.split, signatories: state.signatories, desa: state.desa, koinTransactions: state.koinTransactions, lembagaTransactions: state.lembagaTransactions, rantingTransactions: state.rantingTransactions, santunanTransactions: state.santunanTransactions, updatedAt: new Date().toISOString() };
       }
       function fetchJsonp(urlStr, timeoutMs = 10000) {
         return new Promise((resolve, reject) => {
@@ -725,7 +850,17 @@
           ketua: typeof payload.signatories?.ketua === 'string' ? payload.signatories.ketua.trim() : (state.signatories?.ketua || ''),
           bendahara: typeof payload.signatories?.bendahara === 'string' ? payload.signatories.bendahara.trim() : (state.signatories?.bendahara || '')
         };
-        state = { activeNav: state.activeNav, period: { month: Number.isInteger(payload.period?.month) ? payload.period.month : state.period.month, year: Number.isInteger(payload.period?.year) ? payload.period.year : state.period.year }, split, signatories, desa: payload.desa.slice(0, MAX_DESA), koinTransactions: (Array.isArray(payload.koinTransactions) ? payload.koinTransactions : []).map((t) => normalizeKoinTx(t, split)), lembagaTransactions: (Array.isArray(payload.lembagaTransactions) ? payload.lembagaTransactions : []).map((t) => normalizeFundTx(t, 'lembaga')), rantingTransactions: (Array.isArray(payload.rantingTransactions) ? payload.rantingTransactions : []).map((t) => normalizeFundTx(t, 'ranting')) };
+        state = {
+          activeNav: state.activeNav,
+          period: { month: Number.isInteger(payload.period?.month) ? payload.period.month : state.period.month, year: Number.isInteger(payload.period?.year) ? payload.period.year : state.period.year },
+          split,
+          signatories,
+          desa: payload.desa.slice(0, MAX_DESA),
+          koinTransactions: (Array.isArray(payload.koinTransactions) ? payload.koinTransactions : []).map((t) => normalizeKoinTx(t, split)),
+          lembagaTransactions: (Array.isArray(payload.lembagaTransactions) ? payload.lembagaTransactions : []).map((t) => normalizeFundTx(t, 'lembaga')),
+          rantingTransactions: (Array.isArray(payload.rantingTransactions) ? payload.rantingTransactions : []).map((t) => normalizeFundTx(t, 'ranting')),
+          santunanTransactions: (Array.isArray(payload.santunanTransactions) ? payload.santunanTransactions : []).map((t) => normalizeSantunanTx(t))
+        };
         saveState(true);
         cloudConfig.lastSync = new Date().toLocaleTimeString('id-ID');
         saveCloudConfig();
@@ -798,18 +933,19 @@
       function escapeHtml(str) { return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
       function populateDesaSelects() {
         const options = state.desa.map((d) => `<option value="${d.id}">${escapeHtml(d.name)}</option>`).join('');
-        ['koinDesa','rantingDesa'].forEach((id) => { const sel = document.getElementById(id); const prev = sel.value; sel.innerHTML = options || '<option value="">Belum ada desa</option>'; if (prev && state.desa.some((d) => d.id === prev)) sel.value = prev; });
+        ['koinDesa','rantingDesa','santunanDesa'].forEach((id) => { const sel = document.getElementById(id); const prev = sel.value; sel.innerHTML = options || '<option value="">Belum ada desa</option>'; if (prev && state.desa.some((d) => d.id === prev)) sel.value = prev; });
         const lSel = document.getElementById('lembagaDesa'); const prevL = lSel.value; lSel.innerHTML = `<option value="">Umum / Lembaga</option>${options}`; if (prevL && state.desa.some((d) => d.id === prevL)) lSel.value = prevL;
-        ['koinFilterDesa','rekapFilterDesa','lembagaFilterDesa','rantingFilterDesa'].forEach((id) => { const sel = document.getElementById(id); const prev = sel.value; sel.innerHTML = `<option value="all">Semua Desa</option>${options}`; if (prev && (prev === 'all' || state.desa.some((d) => d.id === prev))) sel.value = prev; });
+        ['koinFilterDesa','rekapFilterDesa','lembagaFilterDesa','rantingFilterDesa','santunanFilterDesa'].forEach((id) => { const sel = document.getElementById(id); const prev = sel.value; sel.innerHTML = `<option value="all">Semua Desa</option>${options}`; if (prev && (prev === 'all' || state.desa.some((d) => d.id === prev))) sel.value = prev; });
       }
       function setActiveNav(nav) {
-        state.activeNav = ['koin','rekap','lembaga','ranting','pengaturan'].includes(nav) ? nav : 'koin';
+        state.activeNav = ['koin','rekap','lembaga','ranting','santunan','pengaturan'].includes(nav) ? nav : 'koin';
         saveState(true);
         const meta = {
           koin: { title: 'Catat Kumpul KOIN Bulanan', sub: 'Input dana koin masuk per desa dengan pembagian otomatis ke Kas Lembaga & Kas Ranting' },
           rekap: { title: 'Rekap Bulanan per Desa', sub: 'Ringkasan koin masuk, pembagian Lembaga & Ranting, pengeluaran, dan saldo bersih tiap desa' },
           lembaga: { title: 'Kas Lembaga', sub: 'Kelola transaksi pemasukan dan pengeluaran Kas Lembaga' },
           ranting: { title: 'Kas Ranting', sub: 'Kelola transaksi pemasukan dan pengeluaran Kas Ranting untuk semua desa' },
+          santunan: { title: 'Santunan', sub: 'Catat, rekap, dan cetak penyaluran santunan per desa dan kategori' },
           pengaturan: { title: 'Pengaturan', sub: 'Manajemen 8 desa, pembagian persentase (100%), dan koneksi Google Spreadsheet' }
         };
         document.getElementById('pageTitle').textContent = meta[state.activeNav].title;
@@ -899,6 +1035,44 @@
         }
         tbody.innerHTML = rows.map((d, idx) => `<tr><td class="py-2.5 px-3">${idx + 1}</td><td class="py-2.5 px-3 font-semibold text-emerald-950">${escapeHtml(d.name)}</td><td class="no-print py-2.5 px-3 text-right space-x-1"><button type="button" data-edit-desa="${d.id}" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-800 hover:bg-emerald-100">Edit</button><button type="button" data-del-desa="${d.id}" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100">Hapus</button></td></tr>`).join('');
       }
+      function renderSantunanTable() {
+        const scope = document.getElementById('santunanFilterScope').value;
+        const catFilter = document.getElementById('santunanFilterCategory').value;
+        const desaFilter = document.getElementById('santunanFilterDesa').value;
+        const q = document.getElementById('santunanSearch').value.trim().toLowerCase();
+        const { month, year } = state.period;
+        const rows = state.santunanTransactions
+          .filter((t) => (scope === 'month' ? matchPeriod(t.date, month, year) : true))
+          .filter((t) => (catFilter === 'all' ? true : t.category === catFilter))
+          .filter((t) => (desaFilter === 'all' ? true : t.desaId === desaFilter))
+          .filter((t) => !q || (t.recipient || '').toLowerCase().includes(q) || (t.note || '').toLowerCase().includes(q) || getDesaName(t.desaId).toLowerCase().includes(q))
+          .sort((a, b) => b.date.localeCompare(a.date));
+
+        const sumTotal = rows.reduce((s, t) => s + t.amount, 0);
+        document.getElementById('santunanSummaryText').textContent = `Total Penerima: ${rows.length} • Total Santunan: ${formatRp(sumTotal)}`;
+
+        const tbody = document.getElementById('santunanTableBody');
+        const tfoot = document.getElementById('santunanTableFoot');
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="8" class="py-6 text-center text-slate-400">Belum ada data santunan pada filter ini.</td></tr>';
+          tfoot.innerHTML = '';
+          return;
+        }
+        tbody.innerHTML = rows.map((t) => `<tr>
+          <td class="py-2.5 px-3 whitespace-nowrap">${escapeHtml(t.date)}</td>
+          <td class="py-2.5 px-3 font-medium text-emerald-950">${escapeHtml(getDesaName(t.desaId))}</td>
+          <td class="py-2.5 px-3 font-semibold text-slate-900">${escapeHtml(t.recipient || '-')}</td>
+          <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">${escapeHtml(t.category)}</span></td>
+          <td class="py-2.5 px-3 text-slate-600">${escapeHtml(t.source)}</td>
+          <td class="py-2.5 px-3 text-slate-600">${escapeHtml(t.note || '-')}</td>
+          <td class="py-2.5 px-3 text-right font-semibold text-emerald-800">${formatRp(t.amount)}</td>
+          <td class="no-print py-2.5 px-3 text-center whitespace-nowrap space-x-1">
+            <button type="button" data-edit-santunan="${t.id}" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-800 hover:bg-emerald-100">Edit</button>
+            <button type="button" data-del-santunan="${t.id}" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100">Hapus</button>
+          </td>
+        </tr>`).join('');
+        tfoot.innerHTML = `<tr><td colspan="6" class="py-2.5 px-3">Total Santunan (${rows.length} data)</td><td class="py-2.5 px-3 text-right">${formatRp(sumTotal)}</td><td class="no-print"></td></tr>`;
+      }
       function renderAll() {
         document.getElementById('globalMonth').value = String(state.period.month); document.getElementById('globalYear').value = String(state.period.year);
         document.getElementById('lembagaPctInput').value = String(state.split.lembagaPct); document.getElementById('rantingPctInput').value = String(state.split.rantingPct);
@@ -912,11 +1086,11 @@
         if (!cloudConfig.apiUrl) updateCloudBadge('Mode Lokal (Offline)', 'neutral');
         else if (cloudConfig.lastSync) updateCloudBadge(`Sheet Terhubung • ${cloudConfig.lastSync}`, 'ok');
         else updateCloudBadge('Sheet Siap Disinkronkan', 'ok');
-        populateDesaSelects(); renderKpi(); renderKoinTable(); renderRekapTable(); renderFundTable('lembaga'); renderFundTable('ranting'); renderDesaTable();
+        populateDesaSelects(); renderKpi(); renderKoinTable(); renderRekapTable(); renderFundTable('lembaga'); renderFundTable('ranting'); renderSantunanTable(); renderDesaTable();
       }
       function printTable(kind) {
-        const titles = { koin: 'Laporan Riwayat Setoran Koin Masuk', rekap: `Laporan Rekap Bulanan per Desa (${MONTHS[state.period.month]} ${state.period.year})`, lembaga: 'Laporan Buku Kas Lembaga', ranting: 'Laporan Buku Kas Ranting (Semua Desa)', desa: 'Daftar Desa Terdaftar SiKoinNU' };
-        const viewMap = { koin: '#view-koin table', rekap: '#view-rekap table', lembaga: '#view-lembaga table', ranting: '#view-ranting table', desa: '#view-pengaturan table' };
+        const titles = { koin: 'Laporan Riwayat Setoran Koin Masuk', rekap: `Laporan Rekap Bulanan per Desa (${MONTHS[state.period.month]} ${state.period.year})`, lembaga: 'Laporan Buku Kas Lembaga', ranting: 'Laporan Buku Kas Ranting (Semua Desa)', santunan: 'Laporan Penyaluran Santunan', desa: 'Daftar Desa Terdaftar SiKoinNU' };
+        const viewMap = { koin: '#view-koin table', rekap: '#view-rekap table', lembaga: '#view-lembaga table', ranting: '#view-ranting table', santunan: '#view-santunan table', desa: '#view-pengaturan table' };
         const tableEl = document.querySelector(viewMap[kind]);
         if (!tableEl) return;
         const clone = tableEl.cloneNode(true);
@@ -1126,44 +1300,6 @@
         showToast('Transaksi berhasil diperbarui.');
       });
 
-      document.getElementById('desaForm').addEventListener('submit', (e) => {
-        e.preventDefault();
-        if (state.desa.length >= MAX_DESA) return showToast(`Kuota maksimal ${MAX_DESA} desa sudah terpenuhi.`, 'warn');
-        const name = document.getElementById('desaNameInput').value.trim();
-        if (!name) return;
-        state.desa.push({ id: uid(), name });
-        saveState();
-        document.getElementById('desaNameInput').value = '';
-        renderAll();
-        showToast('Desa baru ditambahkan.');
-      });
-      document.getElementById('seedSampleBtn').addEventListener('click', () => {
-        state.desa = SAMPLE_DESA.map((name, idx) => ({ id: 'desa_' + (idx + 1), name }));
-        saveState();
-        renderAll();
-        showToast('Daftar desa direset ke contoh 8 desa.');
-      });
-      document.getElementById('clearAllDataBtn').addEventListener('click', () => {
-        state = { ...getDefaultState(), desa: [] };
-        saveState();
-        renderAll();
-        showToast('Semua data transaksi dan desa telah dihapus.', 'warn');
-      });
-      document.getElementById('desaTableBody').addEventListener('click', (e) => {
-        const editId = e.target.dataset.editDesa;
-        const delId = e.target.dataset.delDesa;
-        if (editId) {
-          const target = state.desa.find((d) => d.id === editId);
-          if (!target) return;
-          openEditModal({ kind: 'desa', id: target.id, name: target.name });
-        } else if (delId) {
-          state.desa = state.desa.filter((d) => d.id !== delId);
-          saveState();
-          renderAll();
-          showToast('Desa dihapus.');
-        }
-      });
-
       document.getElementById('koinTableBody').addEventListener('click', (e) => {
         const editId = e.target.dataset.editKoin;
         if (editId) { const tx = state.koinTransactions.find((t) => t.id === editId); if (tx) openEditModal({ kind: 'koin', ...tx }); return; }
@@ -1191,7 +1327,68 @@
         });
       }
       bindFundForm('lembaga'); bindFundForm('ranting');
-      ['koinFilterScope','koinFilterDesa','koinSearch','rekapFilterDesa','rekapSearch','lembagaFilterScope','lembagaFilterType','lembagaFilterDesa','lembagaSearch','rantingFilterScope','rantingFilterType','rantingFilterDesa','rantingSearch','desaSearch'].forEach((id) => { const el = document.getElementById(id); el.addEventListener('input', renderAll); el.addEventListener('change', renderAll); });
+      const santunanAmountSelect = document.getElementById('santunanAmountSelect');
+      const santunanAmountInput = document.getElementById('santunanAmount');
+      function syncSantunanAmountInput() {
+        const isManual = santunanAmountSelect.value === 'manual';
+        santunanAmountInput.classList.toggle('hidden', !isManual);
+        santunanAmountInput.required = isManual;
+        if (!isManual) {
+          santunanAmountInput.value = santunanAmountSelect.value;
+        } else if (!santunanAmountInput.value) {
+          santunanAmountInput.focus();
+        }
+      }
+      santunanAmountSelect.addEventListener('change', syncSantunanAmountInput);
+      syncSantunanAmountInput();
+
+      document.getElementById('santunanForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const desaId = document.getElementById('santunanDesa').value;
+        const date = document.getElementById('santunanDate').value;
+        const recipient = document.getElementById('santunanRecipient').value.trim();
+        const category = document.getElementById('santunanCategory').value;
+        const source = document.getElementById('santunanSource').value;
+        const rawAmount = santunanAmountSelect.value === 'manual' ? santunanAmountInput.value : santunanAmountSelect.value;
+        const amount = Math.round(Number(rawAmount) || 0);
+        const note = document.getElementById('santunanNote').value.trim();
+        if (!desaId) return showToast('Tambahkan desa terlebih dahulu di menu Pengaturan.', 'warn');
+        if (!recipient) return showToast('Nama penerima santunan wajib diisi.', 'warn');
+        if (amount <= 0) return showToast('Nominal santunan harus lebih dari 0.', 'warn');
+        state.santunanTransactions.push({ id: uid(), desaId, date, recipient, category, source, amount, note });
+        saveState();
+        document.getElementById('santunanRecipient').value = '';
+        santunanAmountSelect.value = '250000';
+        syncSantunanAmountInput();
+        document.getElementById('santunanNote').value = '';
+        renderAll();
+        showToast('Data santunan berhasil disimpan.');
+      });
+      document.getElementById('santunanTableBody').addEventListener('click', (e) => {
+        const editId = e.target.dataset.editSantunan;
+        if (editId) {
+          const tx = state.santunanTransactions.find((t) => t.id === editId);
+          if (tx) {
+            openEditModal({
+              kind: 'ranting',
+              id: tx.id,
+              desaId: tx.desaId,
+              date: tx.date,
+              type: 'out',
+              amount: tx.amount,
+              note: `${tx.recipient} [${tx.category} • ${tx.source}]${tx.note ? ' — ' + tx.note : ''}`
+            });
+          }
+          return;
+        }
+        const delId = e.target.dataset.delSantunan;
+        if (!delId) return;
+        state.santunanTransactions = state.santunanTransactions.filter((t) => t.id !== delId);
+        saveState();
+        renderAll();
+        showToast('Data santunan dihapus.');
+      });
+      ['koinFilterScope','koinFilterDesa','koinSearch','rekapFilterDesa','rekapSearch','lembagaFilterScope','lembagaFilterType','lembagaFilterDesa','lembagaSearch','rantingFilterScope','rantingFilterType','rantingFilterDesa','rantingSearch','santunanFilterScope','santunanFilterCategory','santunanFilterDesa','santunanSearch','desaSearch'].forEach((id) => { const el = document.getElementById(id); el.addEventListener('input', renderAll); el.addEventListener('change', renderAll); });
       document.querySelectorAll('.print-btn').forEach((btn) => btn.addEventListener('click', () => printTable(btn.dataset.print)));
       document.getElementById('exportJsonBtn').addEventListener('click', () => { const blob = new Blob([JSON.stringify(buildCloudPayload(), null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `sikoin-nu-${state.period.year}-${String(state.period.month + 1).padStart(2, '0')}.json`; a.click(); URL.revokeObjectURL(url); showToast('Backup JSON berhasil diunduh.'); });
       document.getElementById('importJsonInput').addEventListener('change', (e) => {
@@ -1205,7 +1402,17 @@
               ketua: typeof payload.signatories?.ketua === 'string' ? payload.signatories.ketua.trim() : (state.signatories?.ketua || ''),
               bendahara: typeof payload.signatories?.bendahara === 'string' ? payload.signatories.bendahara.trim() : (state.signatories?.bendahara || '')
             };
-            state = { activeNav: state.activeNav, period: { month: Number.isInteger(payload.period?.month) ? payload.period.month : state.period.month, year: Number.isInteger(payload.period?.year) ? payload.period.year : state.period.year }, split, signatories, desa: payload.desa.slice(0, MAX_DESA), koinTransactions: (Array.isArray(payload.koinTransactions) ? payload.koinTransactions : []).map((t) => normalizeKoinTx(t, split)), lembagaTransactions: (Array.isArray(payload.lembagaTransactions) ? payload.lembagaTransactions : []).map((t) => normalizeFundTx(t, 'lembaga')), rantingTransactions: (Array.isArray(payload.rantingTransactions) ? payload.rantingTransactions : []).map((t) => normalizeFundTx(t, 'ranting')) };
+            state = {
+              activeNav: state.activeNav,
+              period: { month: Number.isInteger(payload.period?.month) ? payload.period.month : state.period.month, year: Number.isInteger(payload.period?.year) ? payload.period.year : state.period.year },
+              split,
+              signatories,
+              desa: payload.desa.slice(0, MAX_DESA),
+              koinTransactions: (Array.isArray(payload.koinTransactions) ? payload.koinTransactions : []).map((t) => normalizeKoinTx(t, split)),
+              lembagaTransactions: (Array.isArray(payload.lembagaTransactions) ? payload.lembagaTransactions : []).map((t) => normalizeFundTx(t, 'lembaga')),
+              rantingTransactions: (Array.isArray(payload.rantingTransactions) ? payload.rantingTransactions : []).map((t) => normalizeFundTx(t, 'ranting')),
+              santunanTransactions: (Array.isArray(payload.santunanTransactions) ? payload.santunanTransactions : []).map((t) => normalizeSantunanTx(t))
+            };
             saveState(); updateKoinPreview(); renderAll(); showToast('Data JSON berhasil diimpor.');
           } catch (err) { showToast(`Gagal impor JSON: ${err.message}`, 'error'); }
         };
@@ -1216,7 +1423,7 @@
       document.getElementById('pushSheetBtn').addEventListener('click', () => pushToSpreadsheet(false));
 
       const todayIso = new Date().toISOString().slice(0, 10);
-      document.getElementById('koinDate').value = todayIso; document.getElementById('lembagaDate').value = todayIso; document.getElementById('rantingDate').value = todayIso;
+      document.getElementById('koinDate').value = todayIso; document.getElementById('lembagaDate').value = todayIso; document.getElementById('rantingDate').value = todayIso; document.getElementById('santunanDate').value = todayIso;
       if (!window.tailwind) document.body.classList.add('sikoin-fallback');
       populatePeriodSelectors(); setActiveNav(state.activeNav); updateKoinPreview(); renderAll();
       if (cloudConfig.apiUrl) pullFromSpreadsheet(true);
