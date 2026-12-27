@@ -431,6 +431,25 @@
 
         <section id="view-pengaturan" class="view-section hidden space-y-6">
           <div class="no-print bg-white rounded-2xl border border-emerald-100 p-5 sm:p-6 shadow-xs">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Identitas Pengurus</span>
+            <h2 class="text-lg font-bold text-emerald-950">Nama Ketua UPZISNU &amp; Bendahara</h2>
+            <p class="text-xs text-slate-500 mt-0.5 mb-4">Nama yang disimpan akan otomatis tampil pada blok tanda tangan saat cetak tabel.</p>
+            <form id="signatoriesForm" class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+              <div>
+                <label for="ketuaNameInput" class="block text-xs font-semibold text-slate-700 mb-1">Nama Ketua UPZISNU</label>
+                <input id="ketuaNameInput" type="text" maxlength="100" placeholder="Contoh: H. Ahmad Fauzi" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+              </div>
+              <div>
+                <label for="bendaharaNameInput" class="block text-xs font-semibold text-slate-700 mb-1">Nama Bendahara</label>
+                <input id="bendaharaNameInput" type="text" maxlength="100" placeholder="Contoh: M. Zainuddin" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+              </div>
+              <div>
+                <button type="submit" class="w-full px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold transition">Simpan Nama Pengurus</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="no-print bg-white rounded-2xl border border-emerald-100 p-5 sm:p-6 shadow-xs">
             <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Alokasi Dana</span>
             <h2 class="text-lg font-bold text-emerald-950">Atur Pembagian Persentase (Total 100%)</h2>
             <p class="text-xs text-slate-500 mt-0.5 mb-4">Mengubah salah satu persentase otomatis menyesuaikan pasangannya agar total selalu 100%.</p>
@@ -546,7 +565,7 @@
       }
       function getDefaultState() {
         const now = new Date();
-        return { activeNav: 'koin', period: { month: now.getMonth(), year: now.getFullYear() }, split: { lembagaPct: 30, rantingPct: 70 }, desa: SAMPLE_DESA.map((name, idx) => ({ id: 'desa_' + (idx + 1), name })), koinTransactions: [], lembagaTransactions: [], rantingTransactions: [] };
+        return { activeNav: 'koin', period: { month: now.getMonth(), year: now.getFullYear() }, split: { lembagaPct: 30, rantingPct: 70 }, signatories: { ketua: '', bendahara: '' }, desa: SAMPLE_DESA.map((name, idx) => ({ id: 'desa_' + (idx + 1), name })), koinTransactions: [], lembagaTransactions: [], rantingTransactions: [] };
       }
       function normalizeKoinTx(tx, split) {
         const amount = Math.max(0, Math.round(Number(tx.amount) || 0));
@@ -567,7 +586,11 @@
           const parsed = JSON.parse(raw);
           const split = sanitizeSplit(parsed.split?.lembagaPct, parsed.split?.rantingPct);
           const desa = Array.isArray(parsed.desa) ? parsed.desa.slice(0, MAX_DESA).map((d, i) => ({ id: d.id || 'desa_' + (i + 1), name: String(d.name || 'Desa ' + (i + 1)).trim() })) : def.desa;
-          return { activeNav: ['koin','rekap','lembaga','ranting','pengaturan'].includes(parsed.activeNav) ? parsed.activeNav : 'koin', period: { month: Number.isInteger(parsed.period?.month) ? parsed.period.month : def.period.month, year: Number.isInteger(parsed.period?.year) ? parsed.period.year : def.period.year }, split, desa, koinTransactions: (Array.isArray(parsed.koinTransactions) ? parsed.koinTransactions : []).map((t) => normalizeKoinTx(t, split)), lembagaTransactions: (Array.isArray(parsed.lembagaTransactions) ? parsed.lembagaTransactions : []).map((t) => normalizeFundTx(t, 'lembaga')), rantingTransactions: (Array.isArray(parsed.rantingTransactions) ? parsed.rantingTransactions : []).map((t) => normalizeFundTx(t, 'ranting')) };
+          const signatories = {
+            ketua: typeof parsed.signatories?.ketua === 'string' ? parsed.signatories.ketua.trim() : '',
+            bendahara: typeof parsed.signatories?.bendahara === 'string' ? parsed.signatories.bendahara.trim() : ''
+          };
+          return { activeNav: ['koin','rekap','lembaga','ranting','pengaturan'].includes(parsed.activeNav) ? parsed.activeNav : 'koin', period: { month: Number.isInteger(parsed.period?.month) ? parsed.period.month : def.period.month, year: Number.isInteger(parsed.period?.year) ? parsed.period.year : def.period.year }, split, signatories, desa, koinTransactions: (Array.isArray(parsed.koinTransactions) ? parsed.koinTransactions : []).map((t) => normalizeKoinTx(t, split)), lembagaTransactions: (Array.isArray(parsed.lembagaTransactions) ? parsed.lembagaTransactions : []).map((t) => normalizeFundTx(t, 'lembaga')), rantingTransactions: (Array.isArray(parsed.rantingTransactions) ? parsed.rantingTransactions : []).map((t) => normalizeFundTx(t, 'ranting')) };
         } catch (err) { return def; }
       }
       let state = loadState();
@@ -596,7 +619,7 @@
         badge.textContent = text;
       }
       function buildCloudPayload() {
-        return { period: state.period, split: state.split, desa: state.desa, koinTransactions: state.koinTransactions, lembagaTransactions: state.lembagaTransactions, rantingTransactions: state.rantingTransactions, updatedAt: new Date().toISOString() };
+        return { period: state.period, split: state.split, signatories: state.signatories, desa: state.desa, koinTransactions: state.koinTransactions, lembagaTransactions: state.lembagaTransactions, rantingTransactions: state.rantingTransactions, updatedAt: new Date().toISOString() };
       }
       function fetchJsonp(urlStr, timeoutMs = 10000) {
         return new Promise((resolve, reject) => {
@@ -645,7 +668,11 @@
         }
         if (!Array.isArray(payload.desa)) throw new Error('Struktur data Sheet belum sesuai');
         const split = sanitizeSplit(payload.split?.lembagaPct ?? state.split.lembagaPct, payload.split?.rantingPct ?? state.split.rantingPct);
-        state = { activeNav: state.activeNav, period: { month: Number.isInteger(payload.period?.month) ? payload.period.month : state.period.month, year: Number.isInteger(payload.period?.year) ? payload.period.year : state.period.year }, split, desa: payload.desa.slice(0, MAX_DESA), koinTransactions: (Array.isArray(payload.koinTransactions) ? payload.koinTransactions : []).map((t) => normalizeKoinTx(t, split)), lembagaTransactions: (Array.isArray(payload.lembagaTransactions) ? payload.lembagaTransactions : []).map((t) => normalizeFundTx(t, 'lembaga')), rantingTransactions: (Array.isArray(payload.rantingTransactions) ? payload.rantingTransactions : []).map((t) => normalizeFundTx(t, 'ranting')) };
+        const signatories = {
+          ketua: typeof payload.signatories?.ketua === 'string' ? payload.signatories.ketua.trim() : (state.signatories?.ketua || ''),
+          bendahara: typeof payload.signatories?.bendahara === 'string' ? payload.signatories.bendahara.trim() : (state.signatories?.bendahara || '')
+        };
+        state = { activeNav: state.activeNav, period: { month: Number.isInteger(payload.period?.month) ? payload.period.month : state.period.month, year: Number.isInteger(payload.period?.year) ? payload.period.year : state.period.year }, split, signatories, desa: payload.desa.slice(0, MAX_DESA), koinTransactions: (Array.isArray(payload.koinTransactions) ? payload.koinTransactions : []).map((t) => normalizeKoinTx(t, split)), lembagaTransactions: (Array.isArray(payload.lembagaTransactions) ? payload.lembagaTransactions : []).map((t) => normalizeFundTx(t, 'lembaga')), rantingTransactions: (Array.isArray(payload.rantingTransactions) ? payload.rantingTransactions : []).map((t) => normalizeFundTx(t, 'ranting')) };
         saveState(true);
         cloudConfig.lastSync = new Date().toLocaleTimeString('id-ID');
         saveCloudConfig();
@@ -819,6 +846,10 @@
       function renderAll() {
         document.getElementById('globalMonth').value = String(state.period.month); document.getElementById('globalYear').value = String(state.period.year);
         document.getElementById('lembagaPctInput').value = String(state.split.lembagaPct); document.getElementById('rantingPctInput').value = String(state.split.rantingPct);
+        const ketuaInput = document.getElementById('ketuaNameInput');
+        const bendaharaInput = document.getElementById('bendaharaNameInput');
+        if (ketuaInput && document.activeElement !== ketuaInput) ketuaInput.value = state.signatories?.ketua || '';
+        if (bendaharaInput && document.activeElement !== bendaharaInput) bendaharaInput.value = state.signatories?.bendahara || '';
         const urlInput = document.getElementById('sheetApiUrlInput'); const tokenInput = document.getElementById('sheetApiTokenInput');
         if (urlInput && document.activeElement !== urlInput) urlInput.value = cloudConfig.apiUrl;
         if (tokenInput && document.activeElement !== tokenInput) tokenInput.value = cloudConfig.token;
@@ -834,9 +865,28 @@
         if (!tableEl) return;
         const clone = tableEl.cloneNode(true);
         clone.querySelectorAll('.no-print').forEach((el) => el.remove());
+        const ketuaLabel = state.signatories?.ketua ? escapeHtml(state.signatories.ketua) : '_______________________';
+        const bendaharaLabel = state.signatories?.bendahara ? escapeHtml(state.signatories.bendahara) : '_______________________';
+        const signatureHtml = `
+          <div style="margin-top:28px;page-break-inside:avoid;break-inside:avoid;display:flex;justify-content:space-between;gap:32px;font-size:12px;color:#0f172a;">
+            <div style="width:45%;text-align:center;">
+              <div>Mengetahui,</div>
+              <div style="font-weight:700;margin-top:2px;">Ketua UPZISNU</div>
+              <div style="height:64px;"></div>
+              <div style="font-weight:700;text-decoration:underline;">${ketuaLabel}</div>
+            </div>
+            <div style="width:45%;text-align:center;">
+              <div>Tertanda,</div>
+              <div style="font-weight:700;margin-top:2px;">Bendahara</div>
+              <div style="height:64px;"></div>
+              <div style="font-weight:700;text-decoration:underline;">${bendaharaLabel}</div>
+            </div>
+          </div>
+        `;
         const printArea = document.getElementById('printArea');
         printArea.innerHTML = `<div style="margin-bottom:12px;border-bottom:2px solid #064e3b;padding-bottom:8px;"><div style="font-size:18px;font-weight:800;color:#064e3b;">SiKoinNU — Sistem Rekap Koin NU</div><div style="font-size:13px;font-weight:600;color:#0f172a;">${escapeHtml(titles[kind] || 'Laporan')}</div><div style="font-size:11px;color:#475569;">Dicetak: ${new Date().toLocaleString('id-ID')} • Pembagian: Lembaga ${state.split.lembagaPct}% / Ranting ${state.split.rantingPct}%</div></div>`;
         printArea.appendChild(clone);
+        printArea.insertAdjacentHTML('beforeend', signatureHtml);
         printArea.classList.remove('hidden');
         document.body.classList.add('printing-table');
         window.print();
@@ -867,13 +917,15 @@
       lPctInput.addEventListener('input', () => { rPctInput.value = String(100 - Math.max(0, Math.min(100, Math.round(Number(lPctInput.value) || 0)))); });
       rPctInput.addEventListener('input', () => { lPctInput.value = String(100 - Math.max(0, Math.min(100, Math.round(Number(rPctInput.value) || 0)))); });
       document.getElementById('splitForm').addEventListener('submit', (e) => { e.preventDefault(); state.split = sanitizeSplit(lPctInput.value, rPctInput.value); saveState(); updateKoinPreview(); renderAll(); showToast(`Pembagian disimpan: Lembaga ${state.split.lembagaPct}% & Ranting ${state.split.rantingPct}%.`); });
-      document.getElementById('desaForm').addEventListener('submit', (e) => { e.preventDefault(); if (state.desa.length >= MAX_DESA) return showToast(`Kuota maksimal ${MAX_DESA} desa sudah terpenuhi.`, 'warn'); const name = document.getElementById('desaNameInput').value.trim(); if (!name) return; state.desa.push({ id: uid(), name }); saveState(); document.getElementById('desaNameInput').value = ''; renderAll(); showToast('Desa baru ditambahkan.'); });
-      document.getElementById('seedSampleBtn').addEventListener('click', () => { state.desa = SAMPLE_DESA.map((name, idx) => ({ id: 'desa_' + (idx + 1), name })); saveState(); renderAll(); showToast('Daftar desa direset ke contoh 8 desa.'); });
-      document.getElementById('clearAllDataBtn').addEventListener('click', () => { state = { ...getDefaultState(), desa: [] }; saveState(); renderAll(); showToast('Semua data transaksi dan desa telah dihapus.', 'warn'); });
-      document.getElementById('desaTableBody').addEventListener('click', (e) => {
-        const editId = e.target.dataset.editDesa, delId = e.target.dataset.delDesa;
-        if (editId) { const target = state.desa.find((d) => d.id === editId); if (!target) return; const nextName = prompt('Ubah nama desa:', target.name); if (nextName && nextName.trim()) { target.name = nextName.trim(); saveState(); renderAll(); showToast('Nama desa diperbarui.'); } }
-        else if (delId) { state.desa = state.desa.filter((d) => d.id !== delId); saveState(); renderAll(); showToast('Desa dihapus.'); }
+      document.getElementById('signatoriesForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.signatories = {
+          ketua: document.getElementById('ketuaNameInput').value.trim(),
+          bendahara: document.getElementById('bendaharaNameInput').value.trim()
+        };
+        saveState();
+        renderAll();
+        showToast('Nama Ketua UPZISNU & Bendahara disimpan.');
       });
       document.getElementById('koinTableBody').addEventListener('click', (e) => { const id = e.target.dataset.delKoin; if (!id) return; state.koinTransactions = state.koinTransactions.filter((t) => t.id !== id); state.lembagaTransactions = state.lembagaTransactions.filter((t) => t.sourceKoinId !== id); state.rantingTransactions = state.rantingTransactions.filter((t) => t.sourceKoinId !== id); saveState(); renderAll(); showToast('Setoran koin & alokasi terkait dihapus.'); });
       function bindFundForm(kind) {
@@ -898,7 +950,11 @@
             const parsed = JSON.parse(String(reader.result || '{}')); const payload = parsed.data || parsed;
             if (!Array.isArray(payload.desa)) throw new Error('Format JSON tidak valid');
             const split = sanitizeSplit(payload.split?.lembagaPct, payload.split?.rantingPct);
-            state = { activeNav: state.activeNav, period: { month: Number.isInteger(payload.period?.month) ? payload.period.month : state.period.month, year: Number.isInteger(payload.period?.year) ? payload.period.year : state.period.year }, split, desa: payload.desa.slice(0, MAX_DESA), koinTransactions: (Array.isArray(payload.koinTransactions) ? payload.koinTransactions : []).map((t) => normalizeKoinTx(t, split)), lembagaTransactions: (Array.isArray(payload.lembagaTransactions) ? payload.lembagaTransactions : []).map((t) => normalizeFundTx(t, 'lembaga')), rantingTransactions: (Array.isArray(payload.rantingTransactions) ? payload.rantingTransactions : []).map((t) => normalizeFundTx(t, 'ranting')) };
+            const signatories = {
+              ketua: typeof payload.signatories?.ketua === 'string' ? payload.signatories.ketua.trim() : (state.signatories?.ketua || ''),
+              bendahara: typeof payload.signatories?.bendahara === 'string' ? payload.signatories.bendahara.trim() : (state.signatories?.bendahara || '')
+            };
+            state = { activeNav: state.activeNav, period: { month: Number.isInteger(payload.period?.month) ? payload.period.month : state.period.month, year: Number.isInteger(payload.period?.year) ? payload.period.year : state.period.year }, split, signatories, desa: payload.desa.slice(0, MAX_DESA), koinTransactions: (Array.isArray(payload.koinTransactions) ? payload.koinTransactions : []).map((t) => normalizeKoinTx(t, split)), lembagaTransactions: (Array.isArray(payload.lembagaTransactions) ? payload.lembagaTransactions : []).map((t) => normalizeFundTx(t, 'lembaga')), rantingTransactions: (Array.isArray(payload.rantingTransactions) ? payload.rantingTransactions : []).map((t) => normalizeFundTx(t, 'ranting')) };
             saveState(); updateKoinPreview(); renderAll(); showToast('Data JSON berhasil diimpor.');
           } catch (err) { showToast(`Gagal impor JSON: ${err.message}`, 'error'); }
         };
