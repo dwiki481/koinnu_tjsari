@@ -560,33 +560,77 @@
       function buildCloudPayload() {
         return { period: state.period, split: state.split, desa: state.desa, koinTransactions: state.koinTransactions, lembagaTransactions: state.lembagaTransactions, rantingTransactions: state.rantingTransactions, updatedAt: new Date().toISOString() };
       }
+      function fetchJsonp(urlStr, timeoutMs = 10000) {
+        return new Promise((resolve, reject) => {
+          const cbName = 'sikoin_cb_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+          const script = document.createElement('script');
+          const url = new URL(urlStr);
+          url.searchParams.set('callback', cbName);
+          url.searchParams.set('_ts', String(Date.now()));
+          let done = false;
+          const timer = setTimeout(() => {
+            if (done) return;
+            done = true;
+            cleanup();
+            reject(new Error('Timeout JSONP (cek deployment Web App: Anyone)'));
+          }, timeoutMs);
+          function cleanup() {
+            clearTimeout(timer);
+            delete window[cbName];
+            if (script.parentNode) script.parentNode.removeChild(script);
+          }
+          window[cbName] = (data) => {
+            if (done) return;
+            done = true;
+            cleanup();
+            resolve(data);
+          };
+          script.onerror = () => {
+            if (done) return;
+            done = true;
+            cleanup();
+            reject(new Error('Gagal memuat skrip Sheet (cek akses Anyone)'));
+          };
+          script.src = url.toString();
+          document.body.appendChild(script);
+        });
+      }
+      function applyCloudData(data, silent) {
+        if (!data || data.ok === false) throw new Error(data?.message || 'Respons Sheet tidak valid');
+        const payload = data.data || data;
+        if (!Array.isArray(payload.desa)) throw new Error('Struktur data Sheet belum sesuai');
+        const split = sanitizeSplit(payload.split?.lembagaPct ?? state.split.lembagaPct, payload.split?.rantingPct ?? state.split.rantingPct);
+        state = { activeNav: state.activeNav, period: { month: Number.isInteger(payload.period?.month) ? payload.period.month : state.period.month, year: Number.isInteger(payload.period?.year) ? payload.period.year : state.period.year }, split, desa: payload.desa.slice(0, MAX_DESA), koinTransactions: (Array.isArray(payload.koinTransactions) ? payload.koinTransactions : []).map((t) => normalizeKoinTx(t, split)), lembagaTransactions: (Array.isArray(payload.lembagaTransactions) ? payload.lembagaTransactions : []).map((t) => normalizeFundTx(t, 'lembaga')), rantingTransactions: (Array.isArray(payload.rantingTransactions) ? payload.rantingTransactions : []).map((t) => normalizeFundTx(t, 'ranting')) };
+        saveState(true);
+        cloudConfig.lastSync = new Date().toLocaleTimeString('id-ID');
+        saveCloudConfig();
+        updateCloudBadge(`Sheet Terhubung • ${cloudConfig.lastSync}`, 'ok');
+        updateKoinPreview();
+        renderAll();
+        if (!silent) showToast('Data berhasil ditarik dari Google Spreadsheet.');
+      }
       async function pullFromSpreadsheet(silent = false) {
         if (!cloudConfig.apiUrl) { if (!silent) showToast('Isi URL Google Apps Script terlebih dahulu.', 'warn'); return; }
         updateCloudBadge('Menarik dari Sheet...', 'sync');
         try {
           const url = new URL(cloudConfig.apiUrl);
           url.searchParams.set('action', 'load');
+          url.searchParams.set('_ts', String(Date.now()));
           if (cloudConfig.token) url.searchParams.set('token', cloudConfig.token);
-          const res = await fetch(url.toString(), { method: 'GET' });
+          const res = await fetch(url.toString(), { method: 'GET', redirect: 'follow' });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const text = await res.text();
           let data;
-          try { data = JSON.parse(text); } catch (_) { throw new Error('Respons bukan JSON (cek akses Web App: Anyone)'); }
-          if (!data || data.ok === false) throw new Error(data?.message || 'Respons Sheet tidak valid');
-          const payload = data.data || data;
-          if (!Array.isArray(payload.desa)) throw new Error('Struktur data Sheet belum sesuai');
-          const split = sanitizeSplit(payload.split?.lembagaPct ?? state.split.lembagaPct, payload.split?.rantingPct ?? state.split.rantingPct);
-          state = { activeNav: state.activeNav, period: { month: Number.isInteger(payload.period?.month) ? payload.period.month : state.period.month, year: Number.isInteger(payload.period?.year) ? payload.period.year : state.period.year }, split, desa: payload.desa.slice(0, MAX_DESA), koinTransactions: (Array.isArray(payload.koinTransactions) ? payload.koinTransactions : []).map((t) => normalizeKoinTx(t, split)), lembagaTransactions: (Array.isArray(payload.lembagaTransactions) ? payload.lembagaTransactions : []).map((t) => normalizeFundTx(t, 'lembaga')), rantingTransactions: (Array.isArray(payload.rantingTransactions) ? payload.rantingTransactions : []).map((t) => normalizeFundTx(t, 'ranting')) };
-          saveState(true);
-          cloudConfig.lastSync = new Date().toLocaleTimeString('id-ID');
-          saveCloudConfig();
-          updateCloudBadge(`Sheet Terhubung • ${cloudConfig.lastSync}`, 'ok');
-          updateKoinPreview();
-          renderAll();
-          if (!silent) showToast('Data berhasil ditarik dari Google Spreadsheet.');
+          try { data = JSON.parse(text); } catch (_) { throw new Error('Respons bukan JSON'); }
+          applyCloudData(data, silent);
         } catch (err) {
-          updateCloudBadge('Gagal Tarik Sheet', 'error');
-          if (!silent) showToast(`Gagal menarik data Sheet: ${err.message}`, 'error');
+          try {
+            const jsonpData = await fetchJsonp(cloudConfig.apiUrl + (cloudConfig.apiUrl.includes('?') ? '&' : '?') + 'action=load' + (cloudConfig.token ? '&token=' + encodeURIComponent(cloudConfig.token) : ''));
+            applyCloudData(jsonpData, silent);
+          } catch (jsonpErr) {
+            updateCloudBadge('Gagal Tarik Sheet', 'error');
+            if (!silent) showToast(`Gagal menarik data Sheet: ${err.message}`, 'error');
+          }
         }
       }
       async function pushToSpreadsheet(silent = false) {
