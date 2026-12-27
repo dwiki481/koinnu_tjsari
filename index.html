@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SiKoinNU — Sistem Rekap Koin NU</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body.sikoin-fallback {
+      background: #ecfdf5;
+      color: #1e293b;
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+    @media print {
+      body * { visibility: hidden !important; }
+      body.printing-table #printArea,
+      body.printing-table #printArea * { visibility: visible !important; }
+      body.printing-table #printArea {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        padding: 16px;
+        background: #ffffff !important;
+      }
+      .no-print { display: none !important; }
+      table {
+        border-collapse: collapse !important;
+        width: 100% !important;
+        font-size: 11px !important;
+      }
+      th, td {
+        border: 1px solid #cbd5e1 !important;
+        padding: 6px 8px !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-emerald-50/40 text-slate-800 font-sans antialiased overflow-x-hidden">
+  <div id="toast" class="no-print fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-2xl px-4 py-3 text-sm font-medium text-white shadow-xl transition-all"></div>
+  <div id="sidebarOverlay" class="no-print fixed inset-0 z-30 bg-slate-950/40 hidden lg:hidden"></div>
+
+  <div id="sikoinnu-app" class="min-h-screen flex">
+    <aside id="sidebar" class="no-print fixed lg:sticky top-0 left-0 z-40 h-screen w-72 -translate-x-full lg:translate-x-0 transition-transform duration-200 bg-emerald-950 text-emerald-50 flex flex-col shrink-0">
+      <div class="px-5 py-5 border-b border-emerald-800/70 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-amber-400 text-emerald-950 font-extrabold flex items-center justify-center shrink-0 shadow">NU</div>
+          <div class="min-w-0">
+            <div class="text-base font-extrabold tracking-tight text-white truncate">SiKoinNU</div>
+            <div class="text-[11px] text-emerald-300 truncate">Rekap Koin &amp; Kas Ranting</div>
+          </div>
+        </div>
+        <button id="closeSidebarBtn" type="button" class="lg:hidden p-2 rounded-lg text-emerald-200 hover:bg-emerald-900" aria-label="Tutup menu">✕</button>
+      </div>
+
+      <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+        <button type="button" data-nav="koin" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-left transition"><span>🪙</span><span>Catat Kumpul KOIN Bulanan</span></button>
+        <button type="button" data-nav="rekap" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-left transition"><span>📊</span><span>Rekap Bulanan per Desa</span></button>
+        <button type="button" data-nav="lembaga" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-left transition"><span>🏛️</span><span>Kas Lembaga</span></button>
+        <button type="button" data-nav="ranting" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-left transition"><span>🌿</span><span>Kas Ranting</span></button>
+        <div class="pt-3 mt-3 border-t border-emerald-800/70">
+          <button type="button" data-nav="pengaturan" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-left transition"><span>⚙️</span><span>Pengaturan</span></button>
+        </div>
+      </nav>
+
+      <div class="p-4 border-t border-emerald-800/70 bg-emerald-900/40">
+        <div class="text-[11px] uppercase tracking-wider text-emerald-300 font-semibold">Pembagian Aktif</div>
+        <div id="sidebarSplitText" class="mt-1 text-sm font-bold text-amber-300">Lembaga 30% • Ranting 70%</div>
+        <div id="sidebarDesaQuota" class="mt-0.5 text-xs text-emerald-200">0 / 8 Desa Terdaftar</div>
+      </div>
+    </aside>
+
+    <div class="flex-1 min-w-0 flex flex-col">
+      <header class="no-print sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-emerald-100">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <button id="openSidebarBtn" type="button" class="lg:hidden p-2.5 rounded-xl border border-emerald-200 text-emerald-900 hover:bg-emerald-50" aria-label="Buka menu">☰</button>
+            <div class="min-w-0">
+              <h1 id="pageTitle" class="text-lg sm:text-xl font-extrabold text-emerald-950 truncate">Catat Kumpul KOIN Bulanan</h1>
+              <p id="pageSubtitle" class="text-xs text-slate-500 truncate">Input dana koin masuk per desa dengan pembagian otomatis ke Kas Lembaga &amp; Kas Ranting</p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="globalMonth" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-600"></select>
+            <select id="globalYear" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-600"></select>
+            <button id="exportJsonBtn" type="button" class="px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-semibold transition">Export JSON</button>
+            <label class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer transition">
+              Import JSON
+              <input id="importJsonInput" type="file" accept="application/json" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </header>
+
+      <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+        <section class="no-print grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="bg-white rounded-2xl border border-emerald-100 p-4 shadow-xs">
+            <div class="text-xs font-semibold text-slate-500">Koin Masuk (Bulan Ini)</div>
+            <div id="kpiKoinMasuk" class="mt-1 text-xl font-extrabold text-emerald-950">Rp 0</div>
+            <div id="kpiDesaCount" class="mt-1 text-[11px] text-emerald-700 font-medium">0 / 8 Desa</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-emerald-100 p-4 shadow-xs">
+            <div class="text-xs font-semibold text-slate-500">Alokasi Kas Lembaga</div>
+            <div id="kpiLembagaAlloc" class="mt-1 text-xl font-extrabold text-emerald-700">Rp 0</div>
+            <div id="kpiLembagaPctLabel" class="mt-1 text-[11px] text-slate-500">Porsi 30% dari koin masuk</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-emerald-100 p-4 shadow-xs">
+            <div class="text-xs font-semibold text-slate-500">Alokasi Kas Ranting</div>
+            <div id="kpiRantingAlloc" class="mt-1 text-xl font-extrabold text-amber-700">Rp 0</div>
+            <div id="kpiRantingPctLabel" class="mt-1 text-[11px] text-slate-500">Porsi 70% dari koin masuk</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-emerald-100 p-4 shadow-xs">
+            <div class="text-xs font-semibold text-slate-500">Saldo Gabungan (Lembaga + Ranting)</div>
+            <div id="kpiSaldoGabungan" class="mt-1 text-xl font-extrabold text-slate-900">Rp 0</div>
+            <div id="kpiPeriodeLabel" class="mt-1 text-[11px] text-slate-500">Periode aktif</div>
+          </div>
+        </section>
+
+        <section id="view-koin" class="view-section space-y-6">
+          <div class="no-print bg-white rounded-2xl border border-emerald-100 p-5 sm:p-6 shadow-xs">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Dana Masuk</span>
+            <h2 class="text-lg font-bold text-emerald-950">Catat Kumpul KOIN Bulanan</h2>
+            <p class="text-xs text-slate-500 mb-4">Saat disimpan, nominal otomatis dibagi ke Kas Lembaga &amp; Kas Ranting sesuai persentase aktif.</p>
+            <form id="koinForm" class="grid grid-cols-1 md:grid-cols-12 gap-4">
+              <div class="md:col-span-4">
+                <label for="koinDesa" class="block text-xs font-semibold text-slate-700 mb-1">Nama Desa</label>
+                <select id="koinDesa" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"></select>
+              </div>
+              <div class="md:col-span-3">
+                <label for="koinDate" class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Setor</label>
+                <input id="koinDate" type="date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+              </div>
+              <div class="md:col-span-5">
+                <label for="koinAmount" class="block text-xs font-semibold text-slate-700 mb-1">Nominal Koin Terkumpul (Rp)</label>
+                <input id="koinAmount" type="number" min="1" step="1" required placeholder="Contoh: 1000000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+              </div>
+              <div class="md:col-span-9">
+                <label for="koinNote" class="block text-xs font-semibold text-slate-700 mb-1">Keterangan / Koordinator</label>
+                <input id="koinNote" type="text" maxlength="160" placeholder="Contoh: Setoran kotak koin RW 01-04" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+              </div>
+              <div class="md:col-span-3 flex items-end">
+                <button type="submit" class="w-full px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold transition">Simpan Koin Masuk</button>
+              </div>
+            </form>
+            <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 flex items-center justify-between">
+                <div>
+                  <div class="text-xs font-semibold text-emerald-900">Pratinjau Kas Lembaga (<span id="previewLembagaPct">30</span>%)</div>
+                  <div class="text-[11px] text-emerald-700">Otomatis masuk ke Buku Kas Lembaga</div>
+                </div>
+                <div id="previewLembagaVal" class="text-base font-extrabold text-emerald-950">Rp 0</div>
+              </div>
+              <div class="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 flex items-center justify-between">
+                <div>
+                  <div class="text-xs font-semibold text-amber-900">Pratinjau Kas Ranting (<span id="previewRantingPct">70</span>%)</div>
+                  <div class="text-[11px] text-amber-700">Otomatis masuk ke Buku Kas Ranting</div>
+                </div>
+                <div id="previewRantingVal" class="text-base font-extrabold text-amber-950">Rp 0</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-emerald-100 p-5 sm:p-6 shadow-xs">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-4">
+              <div>
+                <h3 class="text-base font-bold text-emerald-950">Riwayat Setoran Koin Masuk</h3>
+                <p class="text-xs text-slate-500">Filter berdasarkan desa, periode, atau kata kunci lalu cetak tabel.</p>
+              </div>
+              <div class="no-print flex flex-wrap items-center gap-2">
+                <select id="koinFilterScope" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white">
+                  <option value="month">Bulan Aktif</option>
+                  <option value="all">Semua Periode</option>
+                </select>
+                <select id="koinFilterDesa" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white"></select>
+                <input id="koinSearch" type="search" placeholder="Cari keterangan..." class="px-3 py-2 rounded-xl border border-slate-200 text-xs w-44" />
+                <button type="button" data-print="koin" class="print-btn px-3.5 py-2 rounded-xl bg-emerald-900 hover:bg-emerald-950 text-white text-xs font-semibold transition">Cetak Tabel</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead>
+                  <tr class="border-b border-slate-200 text-xs uppercase text-slate-500 bg-slate-50">
+                    <th class="py-2.5 px-3">Tanggal</th>
+                    <th class="py-2.5 px-3">Desa</th>
+                    <th class="py-2.5 px-3">Keterangan</th>
+                    <th class="py-2.5 px-3 text-right">Total Koin</th>
+                    <th class="py-2.5 px-3 text-right">Kas Lembaga</th>
+                    <th class="py-2.5 px-3 text-right">Kas Ranting</th>
+                    <th class="no-print py-2.5 px-3 text-center">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="koinTableBody" class="divide-y divide-slate-100"></tbody>
+                <tfoot id="koinTableFoot" class="bg-emerald-50/70 font-bold text-emerald-950 border-t border-emerald-200"></tfoot>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section id="view-rekap" class="view-section hidden space-y-6">
+          <div class="bg-white rounded-2xl border border-emerald-100 p-5 sm:p-6 shadow-xs">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-4">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Laporan Bulanan</span>
+                <h2 class="text-lg font-bold text-emerald-950">Rekap Bulanan per Desa</h2>
+                <p class="text-xs text-slate-500">Menghitung koin masuk, porsi Lembaga &amp; Ranting, uang keluar, dan saldo bersih tiap desa.</p>
+              </div>
+              <div class="no-print flex flex-wrap items-center gap-2">
+                <select id="rekapFilterDesa" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white"></select>
+                <input id="rekapSearch" type="search" placeholder="Cari desa..." class="px-3 py-2 rounded-xl border border-slate-200 text-xs w-44" />
+                <button type="button" data-print="rekap" class="print-btn px-3.5 py-2 rounded-xl bg-emerald-900 hover:bg-emerald-950 text-white text-xs font-semibold transition">Cetak Tabel</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead>
+                  <tr class="border-b border-slate-200 text-xs uppercase text-slate-500 bg-slate-50">
+                    <th class="py-2.5 px-3">No</th>
+                    <th class="py-2.5 px-3">Nama Desa</th>
+                    <th class="py-2.5 px-3 text-right">Koin Masuk</th>
+                    <th class="py-2.5 px-3 text-right">Porsi Lembaga</th>
+                    <th class="py-2.5 px-3 text-right">Porsi Ranting</th>
+                    <th class="py-2.5 px-3 text-right">Uang Keluar</th>
+                    <th class="py-2.5 px-3 text-right">Saldo Bersih</th>
+                  </tr>
+                </thead>
+                <tbody id="rekapTableBody" class="divide-y divide-slate-100"></tbody>
+                <tfoot id="rekapTableFoot" class="bg-emerald-50/70 font-bold text-emerald-950 border-t border-emerald-200"></tfoot>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section id="view-lembaga" class="view-section hidden space-y-6">
+          <div class="no-print bg-white rounded-2xl border border-emerald-100 p-5 sm:p-6 shadow-xs">
+            <h2 class="text-lg font-bold text-emerald-950 mb-1">Kelola Transaksi Kas Lembaga</h2>
+            <p class="text-xs text-slate-500 mb-4">Alokasi koin masuk otomatis tercatat sebagai pemasukan. Anda dapat mencatat pemasukan tambahan atau pengeluaran Kas Lembaga.</p>
+            <form id="lembagaForm" class="grid grid-cols-1 md:grid-cols-12 gap-3">
+              <div class="md:col-span-3">
+                <label for="lembagaDesa" class="block text-xs font-semibold text-slate-700 mb-1">Desa (Opsional)</label>
+                <select id="lembagaDesa" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"></select>
+              </div>
+              <div class="md:col-span-2">
+                <label for="lembagaType" class="block text-xs font-semibold text-slate-700 mb-1">Jenis</label>
+                <select id="lembagaType" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white">
+                  <option value="out">Keluar</option>
+                  <option value="in">Masuk</option>
+                </select>
+              </div>
+              <div class="md:col-span-2">
+                <label for="lembagaDate" class="block text-xs font-semibold text-slate-700 mb-1">Tanggal</label>
+                <input id="lembagaDate" type="date" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+              </div>
+              <div class="md:col-span-2">
+                <label for="lembagaAmount" class="block text-xs font-semibold text-slate-700 mb-1">Nominal (Rp)</label>
+                <input id="lembagaAmount" type="number" min="1" step="1" required placeholder="250000" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+              </div>
+              <div class="md:col-span-3 flex gap-2 items-end">
+                <input id="lembagaNote" type="text" required placeholder="Keperluan / uraian" class="flex-1 px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+                <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold shrink-0">Simpan</button>
+              </div>
+            </form>
+          </div>
+          <div class="bg-white rounded-2xl border border-emerald-100 p-5 sm:p-6 shadow-xs">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-4">
+              <div>
+                <h3 class="text-base font-bold text-emerald-950">Buku Kas Lembaga</h3>
+                <p id="lembagaSummaryText" class="text-xs text-slate-500">Masuk: Rp 0 • Keluar: Rp 0 • Saldo: Rp 0</p>
+              </div>
+              <div class="no-print flex flex-wrap items-center gap-2">
+                <select id="lembagaFilterScope" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white">
+                  <option value="month">Bulan Aktif</option>
+                  <option value="all">Semua Periode</option>
+                </select>
+                <select id="lembagaFilterType" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white">
+                  <option value="all">Semua Jenis</option>
+                  <option value="in">Masuk</option>
+                  <option value="out">Keluar</option>
+                </select>
+                <select id="lembagaFilterDesa" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white"></select>
+                <input id="lembagaSearch" type="search" placeholder="Cari uraian..." class="px-3 py-2 rounded-xl border border-slate-200 text-xs w-40" />
+                <button type="button" data-print="lembaga" class="print-btn px-3.5 py-2 rounded-xl bg-emerald-900 hover:bg-emerald-950 text-white text-xs font-semibold transition">Cetak Tabel</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead>
+                  <tr class="border-b border-slate-200 text-xs uppercase text-slate-500 bg-slate-50">
+                    <th class="py-2.5 px-3">Tanggal</th>
+                    <th class="py-2.5 px-3">Desa</th>
+                    <th class="py-2.5 px-3">Jenis</th>
+                    <th class="py-2.5 px-3">Uraian</th>
+                    <th class="py-2.5 px-3 text-right">Nominal</th>
+                    <th class="no-print py-2.5 px-3 text-center">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="lembagaTableBody" class="divide-y divide-slate-100"></tbody>
+                <tfoot id="lembagaTableFoot" class="bg-emerald-50/70 font-bold text-emerald-950 border-t border-emerald-200"></tfoot>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section id="view-ranting" class="view-section hidden space-y-6">
+          <div class="no-print bg-white rounded-2xl border border-emerald-100 p-5 sm:p-6 shadow-xs">
+            <h2 class="text-lg font-bold text-emerald-950 mb-1">Kelola Transaksi Kas Ranting (Semua Desa)</h2>
+            <p class="text-xs text-slate-500 mb-4">Alokasi koin masuk per desa otomatis tercatat sebagai pemasukan. Anda dapat mencatat pengeluaran/pemasukan Kas Ranting per desa.</p>
+            <form id="rantingForm" class="grid grid-cols-1 md:grid-cols-12 gap-3">
+              <div class="md:col-span-3">
+                <label for="rantingDesa" class="block text-xs font-semibold text-slate-700 mb-1">Desa</label>
+                <select id="rantingDesa" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"></select>
+              </div>
+              <div class="md:col-span-2">
+                <label for="rantingType" class="block text-xs font-semibold text-slate-700 mb-1">Jenis</label>
+                <select id="rantingType" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white">
+                  <option value="out">Keluar</option>
+                  <option value="in">Masuk</option>
+                </select>
+              </div>
+              <div class="md:col-span-2">
+                <label for="rantingDate" class="block text-xs font-semibold text-slate-700 mb-1">Tanggal</label>
+                <input id="rantingDate" type="date" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+              </div>
+              <div class="md:col-span-2">
+                <label for="rantingAmount" class="block text-xs font-semibold text-slate-700 mb-1">Nominal (Rp)</label>
+                <input id="rantingAmount" type="number" min="1" step="1" required placeholder="300000" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+              </div>
+              <div class="md:col-span-3 flex gap-2 items-end">
+                <input id="rantingNote" type="text" required placeholder="Keperluan / uraian" class="flex-1 px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+                <button type="submit" class="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold shrink-0">Simpan</button>
+              </div>
+            </form>
+          </div>
+          <div class="bg-white rounded-2xl border border-emerald-100 p-5 sm:p-6 shadow-xs">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-4">
+              <div>
+                <h3 class="text-base font-bold text-emerald-950">Buku Kas Ranting (Semua Desa)</h3>
+                <p id="rantingSummaryText" class="text-xs text-slate-500">Masuk: Rp 0 • Keluar: Rp 0 • Saldo: Rp 0</p>
+              </div>
+              <div class="no-print flex flex-wrap items-center gap-2">
+                <select id="rantingFilterScope" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white">
+                  <option value="month">Bulan Aktif</option>
+                  <option value="all">Semua Periode</option>
+                </select>
+                <select id="rantingFilterType" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white">
+                  <option value="all">Semua Jenis</option>
+                  <option value="in">Masuk</option>
+                  <option value="out">Keluar</option>
+                </select>
+                <select id="rantingFilterDesa" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white"></select>
+                <input id="rantingSearch" type="search" placeholder="Cari uraian..." class="px-3 py-2 rounded-xl border border-slate-200 text-xs w-40" />
+                <button type="button" data-print="ranting" class="print-btn px-3.5 py-2 rounded-xl bg-emerald-900 hover:bg-emerald-950 text-white text-xs font-semibold transition">Cetak Tabel</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead>
+                  <tr class="border-b border-slate-200 text-xs uppercase text-slate-500 bg-slate-50">
+                    <th class="py-2.5 px-3">Tanggal</th>
+                    <th class="py-2.5 px-3">Desa</th>
+                    <th class="py-2.5 px-3">Jenis</th>
+                    <th class="py-2.5 px-3">Uraian</th>
+                    <th class="py-2.5 px-3 text-right">Nominal</th>
+                    <th class="no-print py-2.5 px-3 text-center">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="rantingTableBody" class="divide-y divide-slate-100"></tbody>
+                <tfoot id="rantingTableFoot" class="bg-amber-50/70 font-bold text-amber-950 border-t border-amber-200"></tfoot>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section id="view-pengaturan" class="view-section hidden space-y-6">
+          <div class="no-print bg-white rounded-2xl border border-emerald-100 p-5 sm:p-6 shadow-xs">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Alokasi Dana</span>
+            <h2 class="text-lg font-bold text-emerald-950">Atur Pembagian Persentase (Total 100%)</h2>
+            <p class="text-xs text-slate-500 mt-0.5 mb-4">Mengubah salah satu persentase otomatis menyesuaikan pasangannya agar total selalu 100%.</p>
+            <form id="splitForm" class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+              <div>
+                <label for="lembagaPctInput" class="block text-xs font-semibold text-slate-700 mb-1">Kas Lembaga (%)</label>
+                <input id="lembagaPctInput" type="number" min="0" max="100" step="1" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold" />
+              </div>
+              <div>
+                <label for="rantingPctInput" class="block text-xs font-semibold text-slate-700 mb-1">Kas Ranting (%)</label>
+                <input id="rantingPctInput" type="number" min="0" max="100" step="1" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold" />
+              </div>
+              <div>
+                <button type="submit" class="w-full px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold transition">Simpan Pembagian</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="no-print bg-white rounded-2xl border border-emerald-100 p-5 sm:p-6 shadow-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Master Data</span>
+                <h2 class="text-lg font-bold text-emerald-950">Manajemen Desa (Target 8 Desa)</h2>
+              </div>
+              <span id="desaQuotaBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-900">0 / 8 Desa</span>
+            </div>
+            <form id="desaForm" class="flex flex-col sm:flex-row gap-3">
+              <input id="desaNameInput" type="text" maxlength="80" required placeholder="Tambah nama desa secara manual..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold transition">Tambah Desa</button>
+            </form>
+            <div class="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+              <button id="seedSampleBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition">Reset ke Contoh 8 Desa</button>
+              <button id="clearAllDataBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition">Hapus Semua Data</button>
+            </div>
+          </div>
+
+          <div class="no-print bg-white rounded-2xl border border-emerald-100 p-5 sm:p-6 shadow-xs">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Integrasi Cloud</span>
+                <h2 class="text-lg font-bold text-emerald-950">Database Google Spreadsheet</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Tempel URL Web App Google Apps Script agar data tersimpan lintas perangkat.</p>
+              </div>
+              <span id="cloudStatusBadge" class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200 shrink-0">Mode Lokal (Offline)</span>
+            </div>
+            <form id="cloudForm" class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-end">
+              <div class="lg:col-span-6">
+                <label for="sheetApiUrlInput" class="block text-xs font-semibold text-slate-700 mb-1">Google Apps Script Web App URL</label>
+                <input id="sheetApiUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+              </div>
+              <div class="lg:col-span-3">
+                <label for="sheetApiTokenInput" class="block text-xs font-semibold text-slate-700 mb-1">Token Keamanan (Opsional)</label>
+                <input id="sheetApiTokenInput" type="text" maxlength="120" placeholder="Kosongkan jika tanpa token" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+              </div>
+              <div class="lg:col-span-3 flex flex-wrap gap-2">
+                <button type="submit" class="flex-1 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold transition">Simpan URL</button>
+                <button id="pullSheetBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-sm font-semibold transition">Tarik</button>
+                <button id="pushSheetBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-sm font-semibold transition">Kirim</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-emerald-100 p-5 sm:p-6 shadow-xs">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+              <div>
+                <h3 class="text-base font-bold text-emerald-950">Daftar Desa Terdaftar</h3>
+                <p class="text-xs text-slate-500">Edit nama desa atau hapus desa yang tidak digunakan.</p>
+              </div>
+              <div class="no-print flex items-center gap-2">
+                <input id="desaSearch" type="search" placeholder="Cari desa..." class="px-3 py-2 rounded-xl border border-slate-200 text-xs w-44" />
+                <button type="button" data-print="desa" class="print-btn px-3.5 py-2 rounded-xl bg-emerald-900 hover:bg-emerald-950 text-white text-xs font-semibold transition">Cetak Tabel</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead>
+                  <tr class="border-b border-slate-200 text-xs uppercase text-slate-500 bg-slate-50">
+                    <th class="py-2.5 px-3 w-16">No</th>
+                    <th class="py-2.5 px-3">Nama Desa</th>
+                    <th class="no-print py-2.5 px-3 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="desaTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="printArea" class="hidden"></div>
+
+  <script>
+    (function () {
+      'use strict';
+      const STORAGE_KEY = 'sikoin_nu_state_v2';
+      const LEGACY_KEY = 'sikoin_nu_state_v1';
+      const CLOUD_CONFIG_KEY = 'sikoin_nu_cloud_v1';
+      const MAX_DESA = 8;
+      const MONTHS = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+      const SAMPLE_DESA = ['Desa Sukamaju','Desa Karanganyar','Desa Sumberrejo','Desa Wonosari','Desa Sidomulyo','Desa Margoyoso','Desa Kebonagung','Desa Tegalrejo'];
+
+      function uid() { return 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7); }
+      function formatRp(num) { const val = Number.isFinite(Number(num)) ? Math.round(Number(num)) : 0; return 'Rp ' + val.toLocaleString('id-ID'); }
+      function sanitizeSplit(lembagaPct, rantingPct) {
+        let l = Math.round(Number(lembagaPct));
+        if (!Number.isFinite(l)) l = 30;
+        l = Math.max(0, Math.min(100, l));
+        let r = Number.isFinite(Number(rantingPct)) ? Math.round(Number(rantingPct)) : (100 - l);
+        if (l + r !== 100) r = 100 - l;
+        return { lembagaPct: l, rantingPct: r };
+      }
+      function getDefaultState() {
+        const now = new Date();
+        return { activeNav: 'koin', period: { month: now.getMonth(), year: now.getFullYear() }, split: { lembagaPct: 30, rantingPct: 70 }, desa: SAMPLE_DESA.map((name, idx) => ({ id: 'desa_' + (idx + 1), name })), koinTransactions: [], lembagaTransactions: [], rantingTransactions: [] };
+      }
+      function normalizeKoinTx(tx, split) {
+        const amount = Math.max(0, Math.round(Number(tx.amount) || 0));
+        const lPct = Number.isFinite(Number(tx.lembagaPct)) ? Number(tx.lembagaPct) : split.lembagaPct;
+        const rPct = Number.isFinite(Number(tx.rantingPct)) ? Number(tx.rantingPct) : split.rantingPct;
+        const lembagaAmount = Number.isFinite(Number(tx.lembagaAmount)) ? Math.round(Number(tx.lembagaAmount)) : Math.round((amount * lPct) / 100);
+        const rantingAmount = Number.isFinite(Number(tx.rantingAmount)) ? Math.round(Number(tx.rantingAmount)) : Math.max(0, amount - lembagaAmount);
+        return { id: tx.id || uid(), desaId: tx.desaId || '', date: tx.date || new Date().toISOString().slice(0, 10), amount, lembagaPct: lPct, rantingPct: rPct, lembagaAmount, rantingAmount, note: typeof tx.note === 'string' ? tx.note : '', sourceId: tx.sourceId || '' };
+      }
+      function normalizeFundTx(tx, kind) {
+        return { id: tx.id || uid(), desaId: tx.desaId || '', type: tx.type === 'in' ? 'in' : 'out', date: tx.date || new Date().toISOString().slice(0, 10), amount: Math.max(0, Math.round(Number(tx.amount) || 0)), note: typeof tx.note === 'string' ? tx.note : '', autoFromKoin: Boolean(tx.autoFromKoin), sourceKoinId: tx.sourceKoinId || '', kind };
+      }
+      function loadState() {
+        const def = getDefaultState();
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_KEY);
+          if (!raw) return def;
+          const parsed = JSON.parse(raw);
+          const split = sanitizeSplit(parsed.split?.lembagaPct, parsed.split?.rantingPct);
+          const desa = Array.isArray(parsed.desa) ? parsed.desa.slice(0, MAX_DESA).map((d, i) => ({ id: d.id || 'desa_' + (i + 1), name: String(d.name || 'Desa ' + (i + 1)).trim() })) : def.desa;
+          return { activeNav: ['koin','rekap','lembaga','ranting','pengaturan'].includes(parsed.activeNav) ? parsed.activeNav : 'koin', period: { month: Number.isInteger(parsed.period?.month) ? parsed.period.month : def.period.month, year: Number.isInteger(parsed.period?.year) ? parsed.period.year : def.period.year }, split, desa, koinTransactions: (Array.isArray(parsed.koinTransactions) ? parsed.koinTransactions : []).map((t) => normalizeKoinTx(t, split)), lembagaTransactions: (Array.isArray(parsed.lembagaTransactions) ? parsed.lembagaTransactions : []).map((t) => normalizeFundTx(t, 'lembaga')), rantingTransactions: (Array.isArray(parsed.rantingTransactions) ? parsed.rantingTransactions : []).map((t) => normalizeFundTx(t, 'ranting')) };
+        } catch (err) { return def; }
+      }
+      let state = loadState();
+      let cloudConfig = loadCloudConfig();
+      let cloudSyncTimer = null;
+
+      function loadCloudConfig() {
+        try { const raw = localStorage.getItem(CLOUD_CONFIG_KEY); const parsed = raw ? JSON.parse(raw) : {}; return { apiUrl: typeof parsed.apiUrl === 'string' ? parsed.apiUrl.trim() : '', token: typeof parsed.token === 'string' ? parsed.token.trim() : '', lastSync: typeof parsed.lastSync === 'string' ? parsed.lastSync : '' }; } catch (err) { return { apiUrl: '', token: '', lastSync: '' }; }
+      }
+      function saveCloudConfig() { try { localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(cloudConfig)); } catch (err) {} }
+      function showToast(msg, type = 'ok') {
+        const el = document.getElementById('toast');
+        if (!el) return;
+        const colors = { ok: 'bg-emerald-900 border border-emerald-700', warn: 'bg-amber-700 border border-amber-500', error: 'bg-rose-700 border border-rose-500' };
+        el.className = `no-print fixed bottom-5 right-5 z-50 max-w-sm rounded-2xl px-4 py-3 text-sm font-medium text-white shadow-xl ${colors[type] || colors.ok}`;
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => el.classList.add('hidden'), 3200);
+      }
+      function updateCloudBadge(text, tone = 'neutral') {
+        const badge = document.getElementById('cloudStatusBadge');
+        if (!badge) return;
+        const styles = { neutral: 'bg-slate-100 text-slate-700 border-slate-200', ok: 'bg-emerald-100 text-emerald-900 border-emerald-300', sync: 'bg-amber-100 text-amber-900 border-amber-300', error: 'bg-rose-100 text-rose-800 border-rose-300' };
+        badge.className = `inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold border shrink-0 ${styles[tone] || styles.neutral}`;
+        badge.textContent = text;
+      }
+      function buildCloudPayload() {
+        return { period: state.period, split: state.split, desa: state.desa, koinTransactions: state.koinTransactions, lembagaTransactions: state.lembagaTransactions, rantingTransactions: state.rantingTransactions, updatedAt: new Date().toISOString() };
+      }
+      async function pullFromSpreadsheet(silent = false) {
+        if (!cloudConfig.apiUrl) { if (!silent) showToast('Isi URL Google Apps Script terlebih dahulu.', 'warn'); return; }
+        updateCloudBadge('Menarik dari Sheet...', 'sync');
+        try {
+          const url = new URL(cloudConfig.apiUrl);
+          url.searchParams.set('action', 'load');
+          if (cloudConfig.token) url.searchParams.set('token', cloudConfig.token);
+          const res = await fetch(url.toString(), { method: 'GET' });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          if (!data || data.ok === false) throw new Error(data?.message || 'Respons Sheet tidak valid');
+          const payload = data.data || data;
+          if (!Array.isArray(payload.desa)) throw new Error('Struktur data Sheet belum sesuai');
+          const split = sanitizeSplit(payload.split?.lembagaPct ?? state.split.lembagaPct, payload.split?.rantingPct ?? state.split.rantingPct);
+          state = { activeNav: state.activeNav, period: { month: Number.isInteger(payload.period?.month) ? payload.period.month : state.period.month, year: Number.isInteger(payload.period?.year) ? payload.period.year : state.period.year }, split, desa: payload.desa.slice(0, MAX_DESA), koinTransactions: (Array.isArray(payload.koinTransactions) ? payload.koinTransactions : []).map((t) => normalizeKoinTx(t, split)), lembagaTransactions: (Array.isArray(payload.lembagaTransactions) ? payload.lembagaTransactions : []).map((t) => normalizeFundTx(t, 'lembaga')), rantingTransactions: (Array.isArray(payload.rantingTransactions) ? payload.rantingTransactions : []).map((t) => normalizeFundTx(t, 'ranting')) };
+          saveState(true);
+          cloudConfig.lastSync = new Date().toLocaleTimeString('id-ID');
+          saveCloudConfig();
+          updateCloudBadge(`Sheet Terhubung • ${cloudConfig.lastSync}`, 'ok');
+          updateKoinPreview();
+          renderAll();
+          if (!silent) showToast('Data berhasil ditarik dari Google Spreadsheet.');
+        } catch (err) {
+          updateCloudBadge('Gagal Tarik Sheet', 'error');
+          if (!silent) showToast(`Gagal menarik data Sheet: ${err.message}`, 'error');
+        }
+      }
+      async function pushToSpreadsheet(silent = false) {
+        if (!cloudConfig.apiUrl) { if (!silent) showToast('Isi URL Google Apps Script terlebih dahulu.', 'warn'); return; }
+        updateCloudBadge('Menyimpan ke Sheet...', 'sync');
+        try {
+          const res = await fetch(cloudConfig.apiUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'save', token: cloudConfig.token || '', payload: buildCloudPayload() }) });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          if (data && data.ok === false) throw new Error(data.message || 'Gagal menyimpan ke Sheet');
+          cloudConfig.lastSync = new Date().toLocaleTimeString('id-ID');
+          saveCloudConfig();
+          updateCloudBadge(`Sheet Tersimpan • ${cloudConfig.lastSync}`, 'ok');
+          if (!silent) showToast('Data berhasil disinkronkan ke Google Spreadsheet.');
+        } catch (err) {
+          updateCloudBadge('Gagal Kirim Sheet', 'error');
+          if (!silent) showToast(`Gagal mengirim ke Sheet: ${err.message}`, 'error');
+        }
+      }
+      function scheduleCloudSync() { if (!cloudConfig.apiUrl) return; clearTimeout(cloudSyncTimer); cloudSyncTimer = setTimeout(() => pushToSpreadsheet(true), 900); }
+      function saveState(skipCloud = false) { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (err) { showToast('Gagal menyimpan data lokal.', 'error'); } if (!skipCloud) scheduleCloudSync(); }
+      function getDesaName(desaId) { if (!desaId) return 'Umum / Ranting'; const found = state.desa.find((d) => d.id === desaId); return found ? found.name : 'Desa Terhapus'; }
+      function matchPeriod(dateStr, month, year) { if (!dateStr) return false; const p = String(dateStr).split('-'); return p.length >= 2 && Number(p[0]) === year && Number(p[1]) - 1 === month; }
+      function getFundSummary(list, scope = 'all') { const { month, year } = state.period; const rows = scope === 'month' ? list.filter((t) => matchPeriod(t.date, month, year)) : list; let masuk = 0, keluar = 0; rows.forEach((t) => { if (t.type === 'in') masuk += t.amount; else keluar += t.amount; }); return { masuk, keluar, saldo: masuk - keluar, count: rows.length }; }
+      function populatePeriodSelectors() {
+        const mSel = document.getElementById('globalMonth'); const ySel = document.getElementById('globalYear');
+        mSel.innerHTML = MONTHS.map((m, i) => `<option value="${i}">${m}</option>`).join('');
+        const curYear = new Date().getFullYear(); const years = [];
+        for (let y = curYear - 3; y <= curYear + 2; y++) years.push(y);
+        if (!years.includes(state.period.year)) years.push(state.period.year);
+        years.sort((a, b) => a - b);
+        ySel.innerHTML = years.map((y) => `<option value="${y}">${y}</option>`).join('');
+        mSel.value = String(state.period.month); ySel.value = String(state.period.year);
+      }
+      function escapeHtml(str) { return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+      function populateDesaSelects() {
+        const options = state.desa.map((d) => `<option value="${d.id}">${escapeHtml(d.name)}</option>`).join('');
+        ['koinDesa','rantingDesa'].forEach((id) => { const sel = document.getElementById(id); const prev = sel.value; sel.innerHTML = options || '<option value="">Belum ada desa</option>'; if (prev && state.desa.some((d) => d.id === prev)) sel.value = prev; });
+        const lSel = document.getElementById('lembagaDesa'); const prevL = lSel.value; lSel.innerHTML = `<option value="">Umum / Lembaga</option>${options}`; if (prevL && state.desa.some((d) => d.id === prevL)) lSel.value = prevL;
+        ['koinFilterDesa','rekapFilterDesa','lembagaFilterDesa','rantingFilterDesa'].forEach((id) => { const sel = document.getElementById(id); const prev = sel.value; sel.innerHTML = `<option value="all">Semua Desa</option>${options}`; if (prev && (prev === 'all' || state.desa.some((d) => d.id === prev))) sel.value = prev; });
+      }
+      function setActiveNav(nav) {
+        state.activeNav = ['koin','rekap','lembaga','ranting','pengaturan'].includes(nav) ? nav : 'koin';
+        saveState(true);
+        const meta = {
+          koin: { title: 'Catat Kumpul KOIN Bulanan', sub: 'Input dana koin masuk per desa dengan pembagian otomatis ke Kas Lembaga & Kas Ranting' },
+          rekap: { title: 'Rekap Bulanan per Desa', sub: 'Ringkasan koin masuk, pembagian Lembaga & Ranting, pengeluaran, dan saldo bersih tiap desa' },
+          lembaga: { title: 'Kas Lembaga', sub: 'Kelola transaksi pemasukan dan pengeluaran Kas Lembaga' },
+          ranting: { title: 'Kas Ranting', sub: 'Kelola transaksi pemasukan dan pengeluaran Kas Ranting untuk semua desa' },
+          pengaturan: { title: 'Pengaturan', sub: 'Manajemen 8 desa, pembagian persentase (100%), dan koneksi Google Spreadsheet' }
+        };
+        document.getElementById('pageTitle').textContent = meta[state.activeNav].title;
+        document.getElementById('pageSubtitle').textContent = meta[state.activeNav].sub;
+        document.querySelectorAll('.view-section').forEach((sec) => sec.classList.toggle('hidden', sec.id !== 'view-' + state.activeNav));
+        document.querySelectorAll('.nav-btn').forEach((btn) => { const active = btn.dataset.nav === state.activeNav; btn.className = `nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-left transition ${active ? 'bg-amber-400 text-emerald-950 shadow' : 'text-emerald-100 hover:bg-emerald-900'}`; });
+        document.getElementById('sidebar').classList.add('-translate-x-full');
+        document.getElementById('sidebarOverlay').classList.add('hidden');
+      }
+      function updateKoinPreview() {
+        const amount = Math.max(0, Number(document.getElementById('koinAmount').value) || 0);
+        const lVal = Math.round((amount * state.split.lembagaPct) / 100);
+        document.getElementById('previewLembagaPct').textContent = String(state.split.lembagaPct);
+        document.getElementById('previewRantingPct').textContent = String(state.split.rantingPct);
+        document.getElementById('previewLembagaVal').textContent = formatRp(lVal);
+        document.getElementById('previewRantingVal').textContent = formatRp(Math.max(0, amount - lVal));
+      }
+      function renderKpi() {
+        const { month, year } = state.period;
+        const monthKoin = state.koinTransactions.filter((t) => matchPeriod(t.date, month, year));
+        const totalKoin = monthKoin.reduce((s, t) => s + t.amount, 0);
+        const allocL = monthKoin.reduce((s, t) => s + t.lembagaAmount, 0);
+        const allocR = monthKoin.reduce((s, t) => s + t.rantingAmount, 0);
+        const lSum = getFundSummary(state.lembagaTransactions, 'all');
+        const rSum = getFundSummary(state.rantingTransactions, 'all');
+        document.getElementById('kpiKoinMasuk').textContent = formatRp(totalKoin);
+        document.getElementById('kpiDesaCount').textContent = `${state.desa.length} / ${MAX_DESA} Desa`;
+        document.getElementById('kpiLembagaAlloc').textContent = formatRp(allocL);
+        document.getElementById('kpiLembagaPctLabel').textContent = `Porsi ${state.split.lembagaPct}% dari koin masuk`;
+        document.getElementById('kpiRantingAlloc').textContent = formatRp(allocR);
+        document.getElementById('kpiRantingPctLabel').textContent = `Porsi ${state.split.rantingPct}% dari koin masuk`;
+        document.getElementById('kpiSaldoGabungan').textContent = formatRp(lSum.saldo + rSum.saldo);
+        document.getElementById('kpiPeriodeLabel').textContent = `${MONTHS[month]} ${year}`;
+        document.getElementById('sidebarSplitText').textContent = `Lembaga ${state.split.lembagaPct}% • Ranting ${state.split.rantingPct}%`;
+        document.getElementById('sidebarDesaQuota').textContent = `${state.desa.length} / ${MAX_DESA} Desa Terdaftar`;
+        document.getElementById('desaQuotaBadge').textContent = `${state.desa.length} / ${MAX_DESA} Desa`;
+      }
+      function renderKoinTable() {
+        const scope = document.getElementById('koinFilterScope').value;
+        const desaFilter = document.getElementById('koinFilterDesa').value;
+        const q = document.getElementById('koinSearch').value.trim().toLowerCase();
+        const { month, year } = state.period;
+        const rows = state.koinTransactions.filter((t) => (scope === 'month' ? matchPeriod(t.date, month, year) : true)).filter((t) => (desaFilter === 'all' ? true : t.desaId === desaFilter)).filter((t) => !q || (t.note || '').toLowerCase().includes(q) || getDesaName(t.desaId).toLowerCase().includes(q)).sort((a, b) => b.date.localeCompare(a.date));
+        const tbody = document.getElementById('koinTableBody'); const tfoot = document.getElementById('koinTableFoot');
+        if (!rows.length) { tbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-400">Belum ada setoran koin pada filter ini.</td></tr>'; tfoot.innerHTML = ''; return; }
+        let sumTotal = 0, sumL = 0, sumR = 0;
+        tbody.innerHTML = rows.map((t) => { sumTotal += t.amount; sumL += t.lembagaAmount; sumR += t.rantingAmount; return `<tr><td class="py-2.5 px-3 whitespace-nowrap">${escapeHtml(t.date)}</td><td class="py-2.5 px-3 font-medium text-emerald-950">${escapeHtml(getDesaName(t.desaId))}</td><td class="py-2.5 px-3 text-slate-600">${escapeHtml(t.note || '-')}</td><td class="py-2.5 px-3 text-right font-semibold">${formatRp(t.amount)}</td><td class="py-2.5 px-3 text-right text-emerald-700">${formatRp(t.lembagaAmount)} <span class="text-[10px]">(${t.lembagaPct}%)</span></td><td class="py-2.5 px-3 text-right text-amber-700">${formatRp(t.rantingAmount)} <span class="text-[10px]">(${t.rantingPct}%)</span></td><td class="no-print py-2.5 px-3 text-center"><button type="button" data-del-koin="${t.id}" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100">Hapus</button></td></tr>`; }).join('');
+        tfoot.innerHTML = `<tr><td colspan="3" class="py-2.5 px-3">Total (${rows.length} transaksi)</td><td class="py-2.5 px-3 text-right">${formatRp(sumTotal)}</td><td class="py-2.5 px-3 text-right">${formatRp(sumL)}</td><td class="py-2.5 px-3 text-right">${formatRp(sumR)}</td><td class="no-print"></td></tr>`;
+      }
+      function renderRekapTable() {
+        const { month, year } = state.period;
+        const desaFilter = document.getElementById('rekapFilterDesa').value;
+        const q = document.getElementById('rekapSearch').value.trim().toLowerCase();
+        const list = state.desa.filter((d) => (desaFilter === 'all' ? true : d.id === desaFilter)).filter((d) => !q || d.name.toLowerCase().includes(q));
+        const tbody = document.getElementById('rekapTableBody'); const tfoot = document.getElementById('rekapTableFoot');
+        if (!list.length) { tbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-400">Tidak ada data desa untuk ditampilkan.</td></tr>'; tfoot.innerHTML = ''; return; }
+        let gKoin = 0, gL = 0, gR = 0, gOut = 0, gSaldo = 0;
+        tbody.innerHTML = list.map((d, idx) => {
+          const koinRows = state.koinTransactions.filter((t) => t.desaId === d.id && matchPeriod(t.date, month, year));
+          const koinMasuk = koinRows.reduce((s, t) => s + t.amount, 0); const porsiL = koinRows.reduce((s, t) => s + t.lembagaAmount, 0); const porsiR = koinRows.reduce((s, t) => s + t.rantingAmount, 0);
+          const outRanting = state.rantingTransactions.filter((t) => t.desaId === d.id && t.type === 'out' && matchPeriod(t.date, month, year)).reduce((s, t) => s + t.amount, 0);
+          const inRantingManual = state.rantingTransactions.filter((t) => t.desaId === d.id && t.type === 'in' && !t.autoFromKoin && matchPeriod(t.date, month, year)).reduce((s, t) => s + t.amount, 0);
+          const saldoBersih = porsiR + inRantingManual - outRanting;
+          gKoin += koinMasuk; gL += porsiL; gR += porsiR; gOut += outRanting; gSaldo += saldoBersih;
+          return `<tr><td class="py-2.5 px-3">${idx + 1}</td><td class="py-2.5 px-3 font-semibold text-emerald-950">${escapeHtml(d.name)}</td><td class="py-2.5 px-3 text-right">${formatRp(koinMasuk)}</td><td class="py-2.5 px-3 text-right text-emerald-700">${formatRp(porsiL)}</td><td class="py-2.5 px-3 text-right text-amber-700">${formatRp(porsiR)}</td><td class="py-2.5 px-3 text-right text-rose-700">${formatRp(outRanting)}</td><td class="py-2.5 px-3 text-right font-bold ${saldoBersih >= 0 ? 'text-slate-900' : 'text-rose-700'}">${formatRp(saldoBersih)}</td></tr>`;
+        }).join('');
+        tfoot.innerHTML = `<tr><td colspan="2" class="py-2.5 px-3">Total (${MONTHS[month]} ${year})</td><td class="py-2.5 px-3 text-right">${formatRp(gKoin)}</td><td class="py-2.5 px-3 text-right">${formatRp(gL)}</td><td class="py-2.5 px-3 text-right">${formatRp(gR)}</td><td class="py-2.5 px-3 text-right">${formatRp(gOut)}</td><td class="py-2.5 px-3 text-right">${formatRp(gSaldo)}</td></tr>`;
+      }
+      function renderFundTable(kind) {
+        const list = kind === 'lembaga' ? state.lembagaTransactions : state.rantingTransactions;
+        const scope = document.getElementById(kind + 'FilterScope').value; const typeFilter = document.getElementById(kind + 'FilterType').value; const desaFilter = document.getElementById(kind + 'FilterDesa').value; const q = document.getElementById(kind + 'Search').value.trim().toLowerCase(); const { month, year } = state.period;
+        const rows = list.filter((t) => (scope === 'month' ? matchPeriod(t.date, month, year) : true)).filter((t) => (typeFilter === 'all' ? true : t.type === typeFilter)).filter((t) => (desaFilter === 'all' ? true : t.desaId === desaFilter)).filter((t) => !q || (t.note || '').toLowerCase().includes(q) || getDesaName(t.desaId).toLowerCase().includes(q)).sort((a, b) => b.date.localeCompare(a.date));
+        let sumIn = 0, sumOut = 0; rows.forEach((t) => { if (t.type === 'in') sumIn += t.amount; else sumOut += t.amount; });
+        document.getElementById(kind + 'SummaryText').textContent = `Masuk: ${formatRp(sumIn)} • Keluar: ${formatRp(sumOut)} • Saldo: ${formatRp(sumIn - sumOut)}`;
+        const tbody = document.getElementById(kind + 'TableBody'); const tfoot = document.getElementById(kind + 'TableFoot');
+        if (!rows.length) { tbody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-slate-400">Belum ada transaksi pada filter ini.</td></tr>'; tfoot.innerHTML = ''; return; }
+        tbody.innerHTML = rows.map((t) => `<tr><td class="py-2.5 px-3 whitespace-nowrap">${escapeHtml(t.date)}</td><td class="py-2.5 px-3">${escapeHtml(getDesaName(t.desaId))}</td><td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${t.type === 'in' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${t.type === 'in' ? 'Masuk' : 'Keluar'}</span></td><td class="py-2.5 px-3 text-slate-600">${escapeHtml(t.note || '-')}</td><td class="py-2.5 px-3 text-right font-semibold ${t.type === 'in' ? 'text-emerald-700' : 'text-rose-700'}">${formatRp(t.amount)}</td><td class="no-print py-2.5 px-3 text-center">${t.autoFromKoin ? '<span class="text-[11px] text-slate-400">Otomatis</span>' : `<button type="button" data-del-fund="${kind}:${t.id}" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100">Hapus</button>`}</td></tr>`).join('');
+        tfoot.innerHTML = `<tr><td colspan="4" class="py-2.5 px-3">Saldo Filter (Masuk ${formatRp(sumIn)} - Keluar ${formatRp(sumOut)})</td><td class="py-2.5 px-3 text-right">${formatRp(sumIn - sumOut)}</td><td class="no-print"></td></tr>`;
+      }
+      function renderDesaTable() {
+        const q = document.getElementById('desaSearch').value.trim().toLowerCase();
+        const rows = state.desa.filter((d) => !q || d.name.toLowerCase().includes(q));
+        const tbody = document.getElementById('desaTableBody');
+        if (!rows.length) { tbody.innerHTML = '<tr><td colspan="3" class="py-6 text-center text-slate-400">Belum ada desa terdaftar.</td></tr>'; return; }
+        tbody.innerHTML = rows.map((d, idx) => `<tr><td class="py-2.5 px-3">${idx + 1}</td><td class="py-2.5 px-3 font-semibold text-emerald-950">${escapeHtml(d.name)}</td><td class="no-print py-2.5 px-3 text-right space-x-1"><button type="button" data-edit-desa="${d.id}" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-800 hover:bg-emerald-100">Edit</button><button type="button" data-del-desa="${d.id}" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100">Hapus</button></td></tr>`).join('');
+      }
+      function renderAll() {
+        document.getElementById('globalMonth').value = String(state.period.month); document.getElementById('globalYear').value = String(state.period.year);
+        document.getElementById('lembagaPctInput').value = String(state.split.lembagaPct); document.getElementById('rantingPctInput').value = String(state.split.rantingPct);
+        const urlInput = document.getElementById('sheetApiUrlInput'); const tokenInput = document.getElementById('sheetApiTokenInput');
+        if (urlInput && document.activeElement !== urlInput) urlInput.value = cloudConfig.apiUrl;
+        if (tokenInput && document.activeElement !== tokenInput) tokenInput.value = cloudConfig.token;
+        if (!cloudConfig.apiUrl) updateCloudBadge('Mode Lokal (Offline)', 'neutral');
+        else if (cloudConfig.lastSync) updateCloudBadge(`Sheet Terhubung • ${cloudConfig.lastSync}`, 'ok');
+        else updateCloudBadge('Sheet Siap Disinkronkan', 'ok');
+        populateDesaSelects(); renderKpi(); renderKoinTable(); renderRekapTable(); renderFundTable('lembaga'); renderFundTable('ranting'); renderDesaTable();
+      }
+      function printTable(kind) {
+        const titles = { koin: 'Laporan Riwayat Setoran Koin Masuk', rekap: `Laporan Rekap Bulanan per Desa (${MONTHS[state.period.month]} ${state.period.year})`, lembaga: 'Laporan Buku Kas Lembaga', ranting: 'Laporan Buku Kas Ranting (Semua Desa)', desa: 'Daftar Desa Terdaftar SiKoinNU' };
+        const viewMap = { koin: '#view-koin table', rekap: '#view-rekap table', lembaga: '#view-lembaga table', ranting: '#view-ranting table', desa: '#view-pengaturan table' };
+        const tableEl = document.querySelector(viewMap[kind]);
+        if (!tableEl) return;
+        const clone = tableEl.cloneNode(true);
+        clone.querySelectorAll('.no-print').forEach((el) => el.remove());
+        const printArea = document.getElementById('printArea');
+        printArea.innerHTML = `<div style="margin-bottom:12px;border-bottom:2px solid #064e3b;padding-bottom:8px;"><div style="font-size:18px;font-weight:800;color:#064e3b;">SiKoinNU — Sistem Rekap Koin NU</div><div style="font-size:13px;font-weight:600;color:#0f172a;">${escapeHtml(titles[kind] || 'Laporan')}</div><div style="font-size:11px;color:#475569;">Dicetak: ${new Date().toLocaleString('id-ID')} • Pembagian: Lembaga ${state.split.lembagaPct}% / Ranting ${state.split.rantingPct}%</div></div>`;
+        printArea.appendChild(clone);
+        printArea.classList.remove('hidden');
+        document.body.classList.add('printing-table');
+        window.print();
+        setTimeout(() => { document.body.classList.remove('printing-table'); printArea.classList.add('hidden'); printArea.innerHTML = ''; }, 300);
+      }
+
+      document.getElementById('openSidebarBtn').addEventListener('click', () => { document.getElementById('sidebar').classList.remove('-translate-x-full'); document.getElementById('sidebarOverlay').classList.remove('hidden'); });
+      document.getElementById('closeSidebarBtn').addEventListener('click', () => { document.getElementById('sidebar').classList.add('-translate-x-full'); document.getElementById('sidebarOverlay').classList.add('hidden'); });
+      document.getElementById('sidebarOverlay').addEventListener('click', () => { document.getElementById('sidebar').classList.add('-translate-x-full'); document.getElementById('sidebarOverlay').classList.add('hidden'); });
+      document.querySelectorAll('.nav-btn').forEach((btn) => btn.addEventListener('click', () => setActiveNav(btn.dataset.nav)));
+      document.getElementById('globalMonth').addEventListener('change', (e) => { state.period.month = Number(e.target.value); saveState(); renderAll(); });
+      document.getElementById('globalYear').addEventListener('change', (e) => { state.period.year = Number(e.target.value); saveState(); renderAll(); });
+      document.getElementById('koinAmount').addEventListener('input', updateKoinPreview);
+      document.getElementById('koinForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const desaId = document.getElementById('koinDesa').value; const date = document.getElementById('koinDate').value; const amount = Math.round(Number(document.getElementById('koinAmount').value) || 0); const note = document.getElementById('koinNote').value.trim();
+        if (!desaId) return showToast('Tambahkan desa terlebih dahulu di menu Pengaturan.', 'warn');
+        if (amount <= 0) return showToast('Nominal koin harus lebih dari 0.', 'warn');
+        const lPct = state.split.lembagaPct, rPct = state.split.rantingPct;
+        const lembagaAmount = Math.round((amount * lPct) / 100), rantingAmount = Math.max(0, amount - lembagaAmount), txId = uid();
+        state.koinTransactions.push({ id: txId, desaId, date, amount, lembagaPct: lPct, rantingPct: rPct, lembagaAmount, rantingAmount, note });
+        state.lembagaTransactions.push({ id: uid(), desaId, type: 'in', date, amount: lembagaAmount, note: `Alokasi Koin (${lPct}%): ${getDesaName(desaId)}${note ? ' — ' + note : ''}`, autoFromKoin: true, sourceKoinId: txId, kind: 'lembaga' });
+        state.rantingTransactions.push({ id: uid(), desaId, type: 'in', date, amount: rantingAmount, note: `Alokasi Koin (${rPct}%): ${getDesaName(desaId)}${note ? ' — ' + note : ''}`, autoFromKoin: true, sourceKoinId: txId, kind: 'ranting' });
+        saveState(); document.getElementById('koinAmount').value = ''; document.getElementById('koinNote').value = ''; updateKoinPreview(); renderAll();
+        showToast('Setoran koin disimpan & otomatis dibagi ke Lembaga & Ranting.');
+      });
+      const lPctInput = document.getElementById('lembagaPctInput'); const rPctInput = document.getElementById('rantingPctInput');
+      lPctInput.addEventListener('input', () => { rPctInput.value = String(100 - Math.max(0, Math.min(100, Math.round(Number(lPctInput.value) || 0)))); });
+      rPctInput.addEventListener('input', () => { lPctInput.value = String(100 - Math.max(0, Math.min(100, Math.round(Number(rPctInput.value) || 0)))); });
+      document.getElementById('splitForm').addEventListener('submit', (e) => { e.preventDefault(); state.split = sanitizeSplit(lPctInput.value, rPctInput.value); saveState(); updateKoinPreview(); renderAll(); showToast(`Pembagian disimpan: Lembaga ${state.split.lembagaPct}% & Ranting ${state.split.rantingPct}%.`); });
+      document.getElementById('desaForm').addEventListener('submit', (e) => { e.preventDefault(); if (state.desa.length >= MAX_DESA) return showToast(`Kuota maksimal ${MAX_DESA} desa sudah terpenuhi.`, 'warn'); const name = document.getElementById('desaNameInput').value.trim(); if (!name) return; state.desa.push({ id: uid(), name }); saveState(); document.getElementById('desaNameInput').value = ''; renderAll(); showToast('Desa baru ditambahkan.'); });
+      document.getElementById('seedSampleBtn').addEventListener('click', () => { state.desa = SAMPLE_DESA.map((name, idx) => ({ id: 'desa_' + (idx + 1), name })); saveState(); renderAll(); showToast('Daftar desa direset ke contoh 8 desa.'); });
+      document.getElementById('clearAllDataBtn').addEventListener('click', () => { state = { ...getDefaultState(), desa: [] }; saveState(); renderAll(); showToast('Semua data transaksi dan desa telah dihapus.', 'warn'); });
+      document.getElementById('desaTableBody').addEventListener('click', (e) => {
+        const editId = e.target.dataset.editDesa, delId = e.target.dataset.delDesa;
+        if (editId) { const target = state.desa.find((d) => d.id === editId); if (!target) return; const nextName = prompt('Ubah nama desa:', target.name); if (nextName && nextName.trim()) { target.name = nextName.trim(); saveState(); renderAll(); showToast('Nama desa diperbarui.'); } }
+        else if (delId) { state.desa = state.desa.filter((d) => d.id !== delId); saveState(); renderAll(); showToast('Desa dihapus.'); }
+      });
+      document.getElementById('koinTableBody').addEventListener('click', (e) => { const id = e.target.dataset.delKoin; if (!id) return; state.koinTransactions = state.koinTransactions.filter((t) => t.id !== id); state.lembagaTransactions = state.lembagaTransactions.filter((t) => t.sourceKoinId !== id); state.rantingTransactions = state.rantingTransactions.filter((t) => t.sourceKoinId !== id); saveState(); renderAll(); showToast('Setoran koin & alokasi terkait dihapus.'); });
+      function bindFundForm(kind) {
+        document.getElementById(kind + 'Form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const desaId = document.getElementById(kind + 'Desa').value, type = document.getElementById(kind + 'Type').value === 'in' ? 'in' : 'out', date = document.getElementById(kind + 'Date').value, amount = Math.round(Number(document.getElementById(kind + 'Amount').value) || 0), note = document.getElementById(kind + 'Note').value.trim();
+          if (amount <= 0) return showToast('Nominal harus lebih dari 0.', 'warn');
+          const tx = { id: uid(), desaId, type, date, amount, note, autoFromKoin: false, kind };
+          if (kind === 'lembaga') state.lembagaTransactions.push(tx); else state.rantingTransactions.push(tx);
+          saveState(); document.getElementById(kind + 'Amount').value = ''; document.getElementById(kind + 'Note').value = ''; renderAll(); showToast(`Transaksi Kas ${kind === 'lembaga' ? 'Lembaga' : 'Ranting'} disimpan.`);
+        });
+        document.getElementById(kind + 'TableBody').addEventListener('click', (e) => { const raw = e.target.dataset.delFund; if (!raw) return; const [k, id] = raw.split(':'); if (k === 'lembaga') state.lembagaTransactions = state.lembagaTransactions.filter((t) => t.id !== id); else state.rantingTransactions = state.rantingTransactions.filter((t) => t.id !== id); saveState(); renderAll(); showToast('Transaksi dihapus.'); });
+      }
+      bindFundForm('lembaga'); bindFundForm('ranting');
+      ['koinFilterScope','koinFilterDesa','koinSearch','rekapFilterDesa','rekapSearch','lembagaFilterScope','lembagaFilterType','lembagaFilterDesa','lembagaSearch','rantingFilterScope','rantingFilterType','rantingFilterDesa','rantingSearch','desaSearch'].forEach((id) => { const el = document.getElementById(id); el.addEventListener('input', renderAll); el.addEventListener('change', renderAll); });
+      document.querySelectorAll('.print-btn').forEach((btn) => btn.addEventListener('click', () => printTable(btn.dataset.print)));
+      document.getElementById('exportJsonBtn').addEventListener('click', () => { const blob = new Blob([JSON.stringify(buildCloudPayload(), null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `sikoin-nu-${state.period.year}-${String(state.period.month + 1).padStart(2, '0')}.json`; a.click(); URL.revokeObjectURL(url); showToast('Backup JSON berhasil diunduh.'); });
+      document.getElementById('importJsonInput').addEventListener('change', (e) => {
+        const file = e.target.files?.[0]; if (!file) return; const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || '{}')); const payload = parsed.data || parsed;
+            if (!Array.isArray(payload.desa)) throw new Error('Format JSON tidak valid');
+            const split = sanitizeSplit(payload.split?.lembagaPct, payload.split?.rantingPct);
+            state = { activeNav: state.activeNav, period: { month: Number.isInteger(payload.period?.month) ? payload.period.month : state.period.month, year: Number.isInteger(payload.period?.year) ? payload.period.year : state.period.year }, split, desa: payload.desa.slice(0, MAX_DESA), koinTransactions: (Array.isArray(payload.koinTransactions) ? payload.koinTransactions : []).map((t) => normalizeKoinTx(t, split)), lembagaTransactions: (Array.isArray(payload.lembagaTransactions) ? payload.lembagaTransactions : []).map((t) => normalizeFundTx(t, 'lembaga')), rantingTransactions: (Array.isArray(payload.rantingTransactions) ? payload.rantingTransactions : []).map((t) => normalizeFundTx(t, 'ranting')) };
+            saveState(); updateKoinPreview(); renderAll(); showToast('Data JSON berhasil diimpor.');
+          } catch (err) { showToast(`Gagal impor JSON: ${err.message}`, 'error'); }
+        };
+        reader.readAsText(file); e.target.value = '';
+      });
+      document.getElementById('cloudForm').addEventListener('submit', (e) => { e.preventDefault(); cloudConfig.apiUrl = document.getElementById('sheetApiUrlInput').value.trim(); cloudConfig.token = document.getElementById('sheetApiTokenInput').value.trim(); saveCloudConfig(); if (cloudConfig.apiUrl) { showToast('URL Google Apps Script disimpan. Mencoba sinkronisasi...'); pullFromSpreadsheet(true); } else { updateCloudBadge('Mode Lokal (Offline)', 'neutral'); showToast('Mode cloud dinonaktifkan.'); } });
+      document.getElementById('pullSheetBtn').addEventListener('click', () => pullFromSpreadsheet(false));
+      document.getElementById('pushSheetBtn').addEventListener('click', () => pushToSpreadsheet(false));
+
+      const todayIso = new Date().toISOString().slice(0, 10);
+      document.getElementById('koinDate').value = todayIso; document.getElementById('lembagaDate').value = todayIso; document.getElementById('rantingDate').value = todayIso;
+      if (!window.tailwind) document.body.classList.add('sikoin-fallback');
+      populatePeriodSelectors(); setActiveNav(state.activeNav); updateKoinPreview(); renderAll();
+      if (cloudConfig.apiUrl) pullFromSpreadsheet(true);
+    })();
+  </script>
+</body>
+</html>
