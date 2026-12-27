@@ -662,6 +662,7 @@
                 <button type="submit" class="flex-1 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold transition">Simpan URL</button>
                 <button id="pullSheetBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-sm font-semibold transition">Tarik</button>
                 <button id="pushSheetBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-sm font-semibold transition">Kirim</button>
+                <button id="copyShareLinkBtn" type="button" class="w-full px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-semibold transition">Salin Link HP (Otomatis Terhubung)</button>
               </div>
             </form>
           </div>
@@ -703,8 +704,9 @@
       const STORAGE_KEY = 'sikoin_nu_state_v2';
       const LEGACY_KEY = 'sikoin_nu_state_v1';
       const CLOUD_CONFIG_KEY = 'sikoin_nu_cloud_v1';
+      // Isi URL Web App Google Apps Script (/exec) di bawah ini agar HP & halaman lain otomatis terhubung tanpa input ulang
       const DEFAULT_CLOUD_CONFIG = {
-        apiUrl: '', // Isi URL Web App Apps Script (/exec) jika ingin otomatis terhubung di semua link
+        apiUrl: 'https://script.google.com/macros/s/AKfycbw464qQlyaTD1ZJzMNEqjaqo7LE4Wz01GGdX0cL51hJ7WLmeMYriNP7pu7oKdBViR7M9w/exec',
         token: ''
       };
       const MAX_DESA = 8;
@@ -836,7 +838,9 @@
           const parsed = raw ? JSON.parse(raw) : {};
           const savedUrl = typeof parsed.apiUrl === 'string' ? parsed.apiUrl.trim() : '';
           const savedToken = typeof parsed.token === 'string' ? parsed.token.trim() : '';
-          const apiUrl = qUrl || savedUrl || DEFAULT_CLOUD_CONFIG.apiUrl;
+          const defaultUrl = String(DEFAULT_CLOUD_CONFIG.apiUrl || '').trim();
+          const hasPlaceholder = defaultUrl.includes('GANTI_DENGAN_URL_ANDA');
+          const apiUrl = qUrl || savedUrl || (hasPlaceholder ? '' : defaultUrl);
           const token = qToken || savedToken || DEFAULT_CLOUD_CONFIG.token;
           const lastSync = typeof parsed.lastSync === 'string' ? parsed.lastSync : '';
           const config = { apiUrl, token, lastSync };
@@ -845,7 +849,7 @@
           }
           return config;
         } catch (err) {
-          return { apiUrl: DEFAULT_CLOUD_CONFIG.apiUrl, token: DEFAULT_CLOUD_CONFIG.token, lastSync: '' };
+          return { apiUrl: '', token: DEFAULT_CLOUD_CONFIG.token, lastSync: '' };
         }
       }
       let state = loadState();
@@ -1519,6 +1523,21 @@
       });
       document.getElementById('pullSheetBtn').addEventListener('click', () => pullFromSpreadsheet(false));
       document.getElementById('pushSheetBtn').addEventListener('click', () => pushToSpreadsheet(false));
+      document.getElementById('copyShareLinkBtn').addEventListener('click', () => {
+        const url = (cloudConfig.apiUrl || document.getElementById('sheetApiUrlInput').value || '').trim();
+        if (!url) return showToast('Simpan URL Google Apps Script terlebih dahulu.', 'warn');
+        const h = new URLSearchParams();
+        h.set('api', url);
+        if (cloudConfig.token) h.set('token', cloudConfig.token);
+        const shareUrl = `${window.location.origin}${window.location.pathname}#${h.toString()}`;
+        const tmp = document.createElement('textarea');
+        tmp.value = shareUrl;
+        document.body.appendChild(tmp);
+        tmp.select();
+        try { document.execCommand('copy'); showToast('Link HP disalin. Buka link ini di HP agar otomatis terhubung.'); }
+        catch (err) { showToast('Gagal menyalin link.', 'error'); }
+        document.body.removeChild(tmp);
+      });
 
       const todayIso = new Date().toISOString().slice(0, 10);
       document.getElementById('koinDate').value = todayIso; document.getElementById('lembagaDate').value = todayIso; document.getElementById('rantingDate').value = todayIso; document.getElementById('santunanDate').value = todayIso;
