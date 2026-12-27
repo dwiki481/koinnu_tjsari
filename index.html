@@ -572,7 +572,7 @@
             if (done) return;
             done = true;
             cleanup();
-            reject(new Error('Timeout JSONP (cek deployment Web App: Anyone)'));
+            reject(new Error('Timeout JSONP'));
           }, timeoutMs);
           function cleanup() {
             clearTimeout(timer);
@@ -589,7 +589,7 @@
             if (done) return;
             done = true;
             cleanup();
-            reject(new Error('Gagal memuat skrip Sheet (cek akses Anyone)'));
+            reject(new Error('Script load error'));
           };
           script.src = url.toString();
           document.body.appendChild(script);
@@ -625,11 +625,14 @@
           applyCloudData(data, silent);
         } catch (err) {
           try {
-            const jsonpData = await fetchJsonp(cloudConfig.apiUrl + (cloudConfig.apiUrl.includes('?') ? '&' : '?') + 'action=load' + (cloudConfig.token ? '&token=' + encodeURIComponent(cloudConfig.token) : ''));
+            const sep = cloudConfig.apiUrl.includes('?') ? '&' : '?';
+            const jsonpUrl = cloudConfig.apiUrl + sep + 'action=load' + (cloudConfig.token ? '&token=' + encodeURIComponent(cloudConfig.token) : '');
+            const jsonpData = await fetchJsonp(jsonpUrl);
             applyCloudData(jsonpData, silent);
           } catch (jsonpErr) {
-            updateCloudBadge('Gagal Tarik Sheet', 'error');
-            if (!silent) showToast(`Gagal menarik data Sheet: ${err.message}`, 'error');
+            const reason = jsonpErr?.message || err?.message || 'Gagal';
+            updateCloudBadge(`Gagal Tarik (${reason})`, 'error');
+            if (!silent) showToast(`Gagal menarik data Sheet: ${reason}`, 'error');
           }
         }
       }
