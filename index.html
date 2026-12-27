@@ -704,7 +704,6 @@
       const STORAGE_KEY = 'sikoin_nu_state_v2';
       const LEGACY_KEY = 'sikoin_nu_state_v1';
       const CLOUD_CONFIG_KEY = 'sikoin_nu_cloud_v1';
-      // Isi URL Web App Google Apps Script (/exec) di bawah ini agar HP & halaman lain otomatis terhubung tanpa input ulang
       const DEFAULT_CLOUD_CONFIG = {
         apiUrl: 'https://script.google.com/macros/s/AKfycbx_GANTI_DENGAN_URL_ANDA/exec',
         token: ''
@@ -725,7 +724,7 @@
       }
       function getDefaultState() {
         const now = new Date();
-        return { activeNav: 'koin', period: { month: now.getMonth(), year: now.getFullYear() }, split: { lembagaPct: 30, rantingPct: 70 }, signatories: { ketua: '', bendahara: '' }, desa: SAMPLE_DESA.map((name, idx) => ({ id: 'desa_' + (idx + 1), name })), koinTransactions: [], lembagaTransactions: [], rantingTransactions: [], santunanTransactions: [] };
+        return { activeNav: 'koin', period: { month: now.getMonth(), year: now.getFullYear() }, split: { lembagaPct: 30, rantingPct: 70 }, signatories: { ketua: '', bendahara: '' }, desa: SAMPLE_DESA.map((name, idx) => ({ id: 'desa_' + (idx + 1), name })), koinTransactions: [], lembagaTransactions: [], rantingTransactions: [], santunanTransactions: [], updatedAt: '' };
       }
       function normalizeKoinTx(tx, split) {
         const amount = Math.max(0, Math.round(Number(tx.amount) || 0));
@@ -736,7 +735,7 @@
         return { id: tx.id || uid(), desaId: tx.desaId || '', date: tx.date || new Date().toISOString().slice(0, 10), amount, lembagaPct: lPct, rantingPct: rPct, lembagaAmount, rantingAmount, note: typeof tx.note === 'string' ? tx.note : '', sourceId: tx.sourceId || '' };
       }
       function normalizeFundTx(tx, kind) {
-        return { id: tx.id || uid(), desaId: tx.desaId || '', type: tx.type === 'in' ? 'in' : 'out', date: tx.date || new Date().toISOString().slice(0, 10), amount: Math.max(0, Math.round(Number(tx.amount) || 0)), note: typeof tx.note === 'string' ? tx.note : '', autoFromKoin: Boolean(tx.autoFromKoin), sourceKoinId: tx.sourceKoinId || '', kind };
+        return { id: tx.id || uid(), desaId: tx.desaId || '', type: tx.type === 'in' ? 'in' : 'out', date: tx.date || new Date().toISOString().slice(0, 10), amount: Math.max(0, Math.round(Number(tx.amount) || 0)), note: typeof tx.note === 'string' ? tx.note : '', autoFromKoin: Boolean(tx.autoFromKoin), autoFromSantunan: Boolean(tx.autoFromSantunan), sourceKoinId: tx.sourceKoinId || '', sourceSantunanId: tx.sourceSantunanId || '', kind };
       }
       function normalizeSantunanTx(tx) {
         const validCats = ['Ibu Melahirkan', 'Sakit dirawat', 'Meninggal dunia'];
@@ -812,6 +811,10 @@
           }
         });
       }
+      function countTx(obj) {
+        if (!obj) return 0;
+        return (obj.koinTransactions?.length || 0) + (obj.lembagaTransactions?.length || 0) + (obj.rantingTransactions?.length || 0) + (obj.santunanTransactions?.length || 0);
+      }
       function loadState() {
         const def = getDefaultState();
         try {
@@ -833,7 +836,8 @@
             koinTransactions: (Array.isArray(parsed.koinTransactions) ? parsed.koinTransactions : []).map((t) => normalizeKoinTx(t, split)),
             lembagaTransactions: (Array.isArray(parsed.lembagaTransactions) ? parsed.lembagaTransactions : []).map((t) => normalizeFundTx(t, 'lembaga')),
             rantingTransactions: (Array.isArray(parsed.rantingTransactions) ? parsed.rantingTransactions : []).map((t) => normalizeFundTx(t, 'ranting')),
-            santunanTransactions: (Array.isArray(parsed.santunanTransactions) ? parsed.santunanTransactions : []).map((t) => normalizeSantunanTx(t))
+            santunanTransactions: (Array.isArray(parsed.santunanTransactions) ? parsed.santunanTransactions : []).map((t) => normalizeSantunanTx(t)),
+            updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : ''
           };
         } catch (err) {
           return def;
@@ -866,6 +870,7 @@
       let state = loadState();
       let cloudConfig = loadCloudConfig();
       let cloudSyncTimer = null;
+      let isPushingCloud = false;
 
       function saveCloudConfig() {
         try { localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(cloudConfig)); } catch (err) {}
@@ -888,7 +893,8 @@
         badge.textContent = text;
       }
       function buildCloudPayload() {
-        return { period: state.period, split: state.split, signatories: state.signatories, desa: state.desa, koinTransactions: state.koinTransactions, lembagaTransactions: state.lembagaTransactions, rantingTransactions: state.rantingTransactions, santunanTransactions: state.santunanTransactions, updatedAt: new Date().toISOString() };
+        if (!state.updatedAt) state.updatedAt = new Date().toISOString();
+        return { period: state.period, split: state.split, signatories: state.signatories, desa: state.desa, koinTransactions: state.koinTransactions, lembagaTransactions: state.lembagaTransactions, rantingTransactions: state.rantingTransactions, santunanTransactions: state.santunanTransactions, updatedAt: state.updatedAt };
       }
       function fetchJsonp(urlStr, timeoutMs = 10000) {
         return new Promise((resolve, reject) => {
@@ -936,6 +942,20 @@
           return;
         }
         if (!Array.isArray(payload.desa)) throw new Error('Struktur data Sheet belum sesuai');
+
+        // Anti-overwrite: jika data lokal punya transaksi lebih banyak dan data Sheet kosong, jangan timpa
+        const localTxCount = countTx(state);
+        const remoteTxCount = countTx(payload);
+        const localTs = Date.parse(state.updatedAt || '') || 0;
+        const remoteTs = Date.parse(payload.updatedAt || '') || 0;
+        if (silent && localTxCount > 0 && remoteTxCount === 0) {
+          updateCloudBadge('Data Lokal Lebih Baru (Klik Kirim)', 'warn');
+          return;
+        }
+        if (silent && localTs > 0 && remoteTs > 0 && localTs > remoteTs + 5000 && localTxCount >= remoteTxCount) {
+          return;
+        }
+
         const split = sanitizeSplit(payload.split?.lembagaPct ?? state.split.lembagaPct, payload.split?.rantingPct ?? state.split.rantingPct);
         const signatories = {
           ketua: typeof payload.signatories?.ketua === 'string' ? payload.signatories.ketua.trim() : (state.signatories?.ketua || ''),
@@ -950,8 +970,10 @@
           koinTransactions: (Array.isArray(payload.koinTransactions) ? payload.koinTransactions : []).map((t) => normalizeKoinTx(t, split)),
           lembagaTransactions: (Array.isArray(payload.lembagaTransactions) ? payload.lembagaTransactions : []).map((t) => normalizeFundTx(t, 'lembaga')),
           rantingTransactions: (Array.isArray(payload.rantingTransactions) ? payload.rantingTransactions : []).map((t) => normalizeFundTx(t, 'ranting')),
-          santunanTransactions: (Array.isArray(payload.santunanTransactions) ? payload.santunanTransactions : []).map((t) => normalizeSantunanTx(t))
+          santunanTransactions: (Array.isArray(payload.santunanTransactions) ? payload.santunanTransactions : []).map((t) => normalizeSantunanTx(t)),
+          updatedAt: typeof payload.updatedAt === 'string' ? payload.updatedAt : state.updatedAt
         };
+        ensureSantunanFundEntries();
         saveState(true);
         cloudConfig.lastSync = new Date().toLocaleTimeString('id-ID');
         saveCloudConfig();
@@ -962,6 +984,7 @@
       }
       async function pullFromSpreadsheet(silent = false) {
         if (!cloudConfig.apiUrl) { if (!silent) showToast('Isi URL Google Apps Script terlebih dahulu.', 'warn'); return; }
+        if (silent && isPushingCloud) return;
         updateCloudBadge('Menarik dari Sheet...', 'sync');
         try {
           const url = new URL(cloudConfig.apiUrl);
@@ -989,6 +1012,7 @@
       }
       async function pushToSpreadsheet(silent = false) {
         if (!cloudConfig.apiUrl) { if (!silent) showToast('Isi URL Google Apps Script terlebih dahulu.', 'warn'); return; }
+        isPushingCloud = true;
         updateCloudBadge('Menyimpan ke Sheet...', 'sync');
         try {
           const res = await fetch(cloudConfig.apiUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'save', token: cloudConfig.token || '', payload: buildCloudPayload() }) });
@@ -1004,10 +1028,16 @@
         } catch (err) {
           updateCloudBadge('Gagal Kirim Sheet', 'error');
           if (!silent) showToast(`Gagal mengirim ke Sheet: ${err.message}`, 'error');
+        } finally {
+          isPushingCloud = false;
         }
       }
-      function scheduleCloudSync() { if (!cloudConfig.apiUrl) return; clearTimeout(cloudSyncTimer); cloudSyncTimer = setTimeout(() => pushToSpreadsheet(true), 900); }
-      function saveState(skipCloud = false) { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (err) { showToast('Gagal menyimpan data lokal.', 'error'); } if (!skipCloud) scheduleCloudSync(); }
+      function scheduleCloudSync() { if (!cloudConfig.apiUrl) return; clearTimeout(cloudSyncTimer); cloudSyncTimer = setTimeout(() => pushToSpreadsheet(true), 1200); }
+      function saveState(skipCloud = false) {
+        if (!skipCloud) state.updatedAt = new Date().toISOString();
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (err) { showToast('Gagal menyimpan data lokal.', 'error'); }
+        if (!skipCloud) scheduleCloudSync();
+      }
       function getDesaName(desaId) { if (!desaId) return 'Umum / Ranting'; const found = state.desa.find((d) => d.id === desaId); return found ? found.name : 'Desa Terhapus'; }
       function matchPeriod(dateStr, month, year) { if (!dateStr) return false; const p = String(dateStr).split('-'); return p.length >= 2 && Number(p[0]) === year && Number(p[1]) - 1 === month; }
       function getFundSummary(list, scope = 'all') { const { month, year } = state.period; const rows = scope === 'month' ? list.filter((t) => matchPeriod(t.date, month, year)) : list; let masuk = 0, keluar = 0; rows.forEach((t) => { if (t.type === 'in') masuk += t.amount; else keluar += t.amount; }); return { masuk, keluar, saldo: masuk - keluar, count: rows.length }; }
@@ -1507,7 +1537,8 @@
               koinTransactions: (Array.isArray(payload.koinTransactions) ? payload.koinTransactions : []).map((t) => normalizeKoinTx(t, split)),
               lembagaTransactions: (Array.isArray(payload.lembagaTransactions) ? payload.lembagaTransactions : []).map((t) => normalizeFundTx(t, 'lembaga')),
               rantingTransactions: (Array.isArray(payload.rantingTransactions) ? payload.rantingTransactions : []).map((t) => normalizeFundTx(t, 'ranting')),
-              santunanTransactions: (Array.isArray(payload.santunanTransactions) ? payload.santunanTransactions : []).map((t) => normalizeSantunanTx(t))
+              santunanTransactions: (Array.isArray(payload.santunanTransactions) ? payload.santunanTransactions : []).map((t) => normalizeSantunanTx(t)),
+              updatedAt: new Date().toISOString()
             };
             saveState(); updateKoinPreview(); renderAll(); showToast('Data JSON berhasil diimpor.');
           } catch (err) { showToast(`Gagal impor JSON: ${err.message}`, 'error'); }
