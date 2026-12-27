@@ -706,7 +706,7 @@
       const CLOUD_CONFIG_KEY = 'sikoin_nu_cloud_v1';
       // Isi URL Web App Google Apps Script (/exec) di bawah ini agar HP & halaman lain otomatis terhubung tanpa input ulang
       const DEFAULT_CLOUD_CONFIG = {
-        apiUrl: 'https://script.google.com/macros/s/AKfycbw464qQlyaTD1ZJzMNEqjaqo7LE4Wz01GGdX0cL51hJ7WLmeMYriNP7pu7oKdBViR7M9w/exec',
+        apiUrl: 'https://script.google.com/macros/s/AKfycbx_GANTI_DENGAN_URL_ANDA/exec',
         token: ''
       };
       const MAX_DESA = 8;
@@ -800,6 +800,17 @@
       function removeSantunanFundEntry(santunanId) {
         state.lembagaTransactions = state.lembagaTransactions.filter((t) => t.sourceSantunanId !== santunanId);
         state.rantingTransactions = state.rantingTransactions.filter((t) => t.sourceSantunanId !== santunanId);
+      }
+      function ensureSantunanFundEntries() {
+        if (!Array.isArray(state.santunanTransactions)) return;
+        state.santunanTransactions.forEach((tx) => {
+          if (tx.source !== 'Kas Ranting' && tx.source !== 'Kas Lembaga') return;
+          const hasLembaga = state.lembagaTransactions.some((t) => t.sourceSantunanId === tx.id);
+          const hasRanting = state.rantingTransactions.some((t) => t.sourceSantunanId === tx.id);
+          if ((tx.source === 'Kas Ranting' && !hasRanting) || (tx.source === 'Kas Lembaga' && !hasLembaga)) {
+            syncSantunanFundEntry(tx);
+          }
+        });
       }
       function loadState() {
         const def = getDefaultState();
@@ -1086,7 +1097,9 @@
         tbody.innerHTML = list.map((d, idx) => {
           const koinRows = state.koinTransactions.filter((t) => t.desaId === d.id && matchPeriod(t.date, month, year));
           const koinMasuk = koinRows.reduce((s, t) => s + t.amount, 0); const porsiL = koinRows.reduce((s, t) => s + t.lembagaAmount, 0); const porsiR = koinRows.reduce((s, t) => s + t.rantingAmount, 0);
-          const outRanting = state.rantingTransactions.filter((t) => t.desaId === d.id && t.type === 'out' && matchPeriod(t.date, month, year)).reduce((s, t) => s + t.amount, 0);
+          const outRantingManual = state.rantingTransactions.filter((t) => t.desaId === d.id && t.type === 'out' && !t.autoFromSantunan && matchPeriod(t.date, month, year)).reduce((s, t) => s + t.amount, 0);
+          const outSantunanRanting = state.santunanTransactions.filter((t) => t.desaId === d.id && t.source === 'Kas Ranting' && matchPeriod(t.date, month, year)).reduce((s, t) => s + t.amount, 0);
+          const outRanting = outRantingManual + outSantunanRanting;
           const inRantingManual = state.rantingTransactions.filter((t) => t.desaId === d.id && t.type === 'in' && !t.autoFromKoin && matchPeriod(t.date, month, year)).reduce((s, t) => s + t.amount, 0);
           const saldoBersih = porsiR + inRantingManual - outRanting;
           gKoin += koinMasuk; gL += porsiL; gR += porsiR; gOut += outRanting; gSaldo += saldoBersih;
@@ -1542,6 +1555,7 @@
       const todayIso = new Date().toISOString().slice(0, 10);
       document.getElementById('koinDate').value = todayIso; document.getElementById('lembagaDate').value = todayIso; document.getElementById('rantingDate').value = todayIso; document.getElementById('santunanDate').value = todayIso;
       if (!window.tailwind) document.body.classList.add('sikoin-fallback');
+      ensureSantunanFundEntries();
       populatePeriodSelectors(); setActiveNav(state.activeNav); updateKoinPreview(); renderAll();
       if (cloudConfig.apiUrl) pullFromSpreadsheet(true);
     })();
