@@ -86,6 +86,7 @@
         <div class="text-[11px] uppercase tracking-wider text-emerald-300 font-semibold">Pembagian Aktif</div>
         <div id="sidebarSplitText" class="mt-1 text-sm font-bold text-amber-300">Lembaga 30% • Ranting 70%</div>
         <div id="sidebarDesaQuota" class="mt-0.5 text-xs text-emerald-200">0 / 8 Desa Terdaftar</div>
+        <a href="https://dwiki481.github.io/koinnu_tjsari/" target="_blank" rel="noopener noreferrer" class="mt-2 inline-block text-[11px] text-emerald-300/90 hover:text-amber-300 underline truncate max-w-full">dwiki481.github.io/koinnu_tjsari</a>
       </div>
     </aside>
 
@@ -568,7 +569,9 @@
           if (cloudConfig.token) url.searchParams.set('token', cloudConfig.token);
           const res = await fetch(url.toString(), { method: 'GET' });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const data = await res.json();
+          const text = await res.text();
+          let data;
+          try { data = JSON.parse(text); } catch (_) { throw new Error('Respons bukan JSON (cek akses Web App: Anyone)'); }
           if (!data || data.ok === false) throw new Error(data?.message || 'Respons Sheet tidak valid');
           const payload = data.data || data;
           if (!Array.isArray(payload.desa)) throw new Error('Struktur data Sheet belum sesuai');
@@ -592,7 +595,9 @@
         try {
           const res = await fetch(cloudConfig.apiUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'save', token: cloudConfig.token || '', payload: buildCloudPayload() }) });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const data = await res.json();
+          const text = await res.text();
+          let data;
+          try { data = JSON.parse(text); } catch (_) { throw new Error('Respons bukan JSON (cek akses Web App: Anyone)'); }
           if (data && data.ok === false) throw new Error(data.message || 'Gagal menyimpan ke Sheet');
           cloudConfig.lastSync = new Date().toLocaleTimeString('id-ID');
           saveCloudConfig();
