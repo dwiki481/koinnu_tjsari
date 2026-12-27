@@ -703,6 +703,10 @@
       const STORAGE_KEY = 'sikoin_nu_state_v2';
       const LEGACY_KEY = 'sikoin_nu_state_v1';
       const CLOUD_CONFIG_KEY = 'sikoin_nu_cloud_v1';
+      const DEFAULT_CLOUD_CONFIG = {
+        apiUrl: '', // Isi URL Web App Apps Script (/exec) jika ingin otomatis terhubung di semua link
+        token: ''
+      };
       const MAX_DESA = 8;
       const MONTHS = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
       const SAMPLE_DESA = ['Desa Sukamaju','Desa Karanganyar','Desa Sumberrejo','Desa Wonosari','Desa Sidomulyo','Desa Margoyoso','Desa Kebonagung','Desa Tegalrejo'];
@@ -823,9 +827,34 @@
         }
       }
       function loadCloudConfig() {
-        try { const raw = localStorage.getItem(CLOUD_CONFIG_KEY); const parsed = raw ? JSON.parse(raw) : {}; return { apiUrl: typeof parsed.apiUrl === 'string' ? parsed.apiUrl.trim() : '', token: typeof parsed.token === 'string' ? parsed.token.trim() : '', lastSync: typeof parsed.lastSync === 'string' ? parsed.lastSync : '' }; } catch (err) { return { apiUrl: '', token: '', lastSync: '' }; }
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const hashParams = new URLSearchParams(String(window.location.hash || '').replace(/^#/, ''));
+          const qUrl = (params.get('api') || hashParams.get('api') || '').trim();
+          const qToken = (params.get('token') || hashParams.get('token') || '').trim();
+          const raw = localStorage.getItem(CLOUD_CONFIG_KEY);
+          const parsed = raw ? JSON.parse(raw) : {};
+          const savedUrl = typeof parsed.apiUrl === 'string' ? parsed.apiUrl.trim() : '';
+          const savedToken = typeof parsed.token === 'string' ? parsed.token.trim() : '';
+          const apiUrl = qUrl || savedUrl || DEFAULT_CLOUD_CONFIG.apiUrl;
+          const token = qToken || savedToken || DEFAULT_CLOUD_CONFIG.token;
+          const lastSync = typeof parsed.lastSync === 'string' ? parsed.lastSync : '';
+          const config = { apiUrl, token, lastSync };
+          if ((qUrl || qToken) && apiUrl) {
+            try { localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(config)); } catch (err) {}
+          }
+          return config;
+        } catch (err) {
+          return { apiUrl: DEFAULT_CLOUD_CONFIG.apiUrl, token: DEFAULT_CLOUD_CONFIG.token, lastSync: '' };
+        }
       }
-      function saveCloudConfig() { try { localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(cloudConfig)); } catch (err) {} }
+      let state = loadState();
+      let cloudConfig = loadCloudConfig();
+      let cloudSyncTimer = null;
+
+      function saveCloudConfig() {
+        try { localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(cloudConfig)); } catch (err) {}
+      }
       function showToast(msg, type = 'ok') {
         const el = document.getElementById('toast');
         if (!el) return;
@@ -844,17 +873,7 @@
         badge.textContent = text;
       }
       function buildCloudPayload() {
-        return {
-          period: state.period,
-          split: state.split,
-          signatories: state.signatories,
-          desa: state.desa,
-          koinTransactions: state.koinTransactions,
-          lembagaTransactions: state.lembagaTransactions,
-          rantingTransactions: state.rantingTransactions,
-          santunanTransactions: state.santunanTransactions,
-          updatedAt: new Date().toISOString()
-        };
+        return { period: state.period, split: state.split, signatories: state.signatories, desa: state.desa, koinTransactions: state.koinTransactions, lembagaTransactions: state.lembagaTransactions, rantingTransactions: state.rantingTransactions, santunanTransactions: state.santunanTransactions, updatedAt: new Date().toISOString() };
       }
       function fetchJsonp(urlStr, timeoutMs = 10000) {
         return new Promise((resolve, reject) => {
@@ -891,11 +910,6 @@
           document.body.appendChild(script);
         });
       }
-
-      let state = loadState();
-      let cloudConfig = loadCloudConfig();
-      let cloudSyncTimer = null;
-
       function applyCloudData(data, silent) {
         if (!data || data.ok === false) throw new Error(data?.message || 'Respons Sheet tidak valid');
         const payload = data.data || data;
@@ -1483,7 +1497,26 @@
         };
         reader.readAsText(file); e.target.value = '';
       });
-      document.getElementById('cloudForm').addEventListener('submit', (e) => { e.preventDefault(); cloudConfig.apiUrl = document.getElementById('sheetApiUrlInput').value.trim(); cloudConfig.token = document.getElementById('sheetApiTokenInput').value.trim(); saveCloudConfig(); if (cloudConfig.apiUrl) { showToast('URL Google Apps Script disimpan. Mencoba sinkronisasi...'); pullFromSpreadsheet(true); } else { updateCloudBadge('Mode Lokal (Offline)', 'neutral'); showToast('Mode cloud dinonaktifkan.'); } });
+      document.getElementById('cloudForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        cloudConfig.apiUrl = document.getElementById('sheetApiUrlInput').value.trim();
+        cloudConfig.token = document.getElementById('sheetApiTokenInput').value.trim();
+        saveCloudConfig();
+        if (cloudConfig.apiUrl) {
+          try {
+            const h = new URLSearchParams(String(window.location.hash || '').replace(/^#/, ''));
+            h.set('api', cloudConfig.apiUrl);
+            if (cloudConfig.token) h.set('token', cloudConfig.token);
+            else h.delete('token');
+            window.history.replaceState(null, '', '#' + h.toString());
+          } catch (err) {}
+          showToast('URL Google Apps Script disimpan. Mencoba sinkronisasi...');
+          pullFromSpreadsheet(true);
+        } else {
+          updateCloudBadge('Mode Lokal (Offline)', 'neutral');
+          showToast('Mode cloud dinonaktifkan.');
+        }
+      });
       document.getElementById('pullSheetBtn').addEventListener('click', () => pullFromSpreadsheet(false));
       document.getElementById('pushSheetBtn').addEventListener('click', () => pushToSpreadsheet(false));
 
