@@ -598,6 +598,13 @@
       function applyCloudData(data, silent) {
         if (!data || data.ok === false) throw new Error(data?.message || 'Respons Sheet tidak valid');
         const payload = data.data || data;
+        if (!payload || typeof payload !== 'object') {
+          cloudConfig.lastSync = new Date().toLocaleTimeString('id-ID');
+          saveCloudConfig();
+          updateCloudBadge(`Sheet Terhubung (Kosong) • ${cloudConfig.lastSync}`, 'ok');
+          if (!silent) showToast('Sheet terhubung, tetapi belum ada data. Klik Kirim untuk mengunggah data awal.', 'warn');
+          return;
+        }
         if (!Array.isArray(payload.desa)) throw new Error('Struktur data Sheet belum sesuai');
         const split = sanitizeSplit(payload.split?.lembagaPct ?? state.split.lembagaPct, payload.split?.rantingPct ?? state.split.rantingPct);
         state = { activeNav: state.activeNav, period: { month: Number.isInteger(payload.period?.month) ? payload.period.month : state.period.month, year: Number.isInteger(payload.period?.year) ? payload.period.year : state.period.year }, split, desa: payload.desa.slice(0, MAX_DESA), koinTransactions: (Array.isArray(payload.koinTransactions) ? payload.koinTransactions : []).map((t) => normalizeKoinTx(t, split)), lembagaTransactions: (Array.isArray(payload.lembagaTransactions) ? payload.lembagaTransactions : []).map((t) => normalizeFundTx(t, 'lembaga')), rantingTransactions: (Array.isArray(payload.rantingTransactions) ? payload.rantingTransactions : []).map((t) => normalizeFundTx(t, 'ranting')) };
